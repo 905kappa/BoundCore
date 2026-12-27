@@ -1,0 +1,29 @@
+name: Something is wrong
+description: A bug, a wrong number or something that doesn't make sense
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you see, and what did you expect? You can paste a screenshot here.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Your BoundCore version
+      description: It is on the button at the bottom right.
+      placeholder: "1.33"
+    validations:
+      required: true
+  - type: dropdown
+    id: mod
+    attributes:
+      label: Do you use Exiles+?
+      options: ["Yes", "No"]
+  - type: input
+    id: launcher
+    attributes:
+      label: Your Minecraft launcher
+      placeholder: Lunar Client, CurseForge, Modrinth...
