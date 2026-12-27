@@ -14,13 +14,13 @@ body:
     attributes:
       label: Your BoundCore version
       description: It is on the button at the bottom right.
-      placeholder: "1.33"
+      placeholder: "1.35"
     validations:
       required: true
   - type: dropdown
     id: mod
     attributes:
-      label: Do you use Exiles+?
+      label: Do you use the BoundCore Link mod?
       options: ["Yes", "No"]
   - type: input
     id: launcher

@@ -1,49 +1,79 @@
 <p align="center"><img src="images/icon.png" width="96" alt=""></p>
 <h1 align="center">BoundCore</h1>
-<p align="center">A free companion app for <a href="https://minebounds.com">MineBounds</a> Exiles, for Windows.</p>
-<p align="center"><b><a href="https://github.com/905kappa/BoundCore/releases/latest/download/BoundCore-Setup.exe">⬇ Download BoundCore for Windows</a></b><br>Beta 1</p>
+<p align="center">A free companion app for <a href="https://minebounds.com">MineBounds</a> Exiles, for Windows, with its own Minecraft mod.</p>
+<p align="center"><b><a href="https://github.com/905kappa/BoundCore/releases/latest/download/BoundCore-Setup.exe">⬇ Download the app</a></b> &nbsp;·&nbsp; <b><a href="https://github.com/905kappa/BoundCore/releases/latest/download/boundcore-link-0.5.0.jar">⬇ Download the mod</a></b><br>Beta 2</p>
 
-![The Home page with a player's profile, stats, pickaxe, Elder Mine times and what to sell](images/home.png)
+![The Home page with a player's profile, stats, pickaxe and mining session](images/home.png)
 
 ## What it does
 
+- **Live:** counts your blocks, procs and Turbo while you mine.
+- **Mining log:** shows what you really earn per hour with each build.
 - **Build Explorer:** finds the best pickaxe builds for your enchant levels. Pick a goal, such as gems, shards or XP.
 - **Next Move:** tells you what to buy next with your shards and gems, and how sure it is.
-- **Mining log:** measures what you really earn per hour.
 - **Market:** shows which blocks pay more than usual right now, and which ones to keep.
 - **Timers:** Elder Mines and pet eggs, with reminders.
 - **Wiki:** every enchant, mine, pet and formula, with your own levels filled in. It works offline.
 
-| Build Explorer | Next Move |
+| Live | Build Explorer |
 | --- | --- |
-| ![Build Explorer](images/explorer.png) | ![Next Move](images/next.png) |
-| **Market** | **Wiki** |
-| ![Market](images/market.png) | ![Wiki](images/wiki.png) |
+| ![Live](images/live.png) | ![Build Explorer](images/explorer.png) |
+| **Next Move** | **Market** |
+| ![Next Move](images/next.png) | ![Market](images/market.png) |
 
-## Install
+## 1. Install the app
 
 You need 64-bit Windows 10 or 11.
 
-1. [Download BoundCore-Setup.exe](https://github.com/905kappa/BoundCore/releases/latest/download/BoundCore-Setup.exe).
-2. Double-click it. BoundCore installs, opens and puts a shortcut on your desktop.
-3. Follow the short welcome.
+1. [Download BoundCore-Setup.exe](https://github.com/905kappa/BoundCore/releases/latest/download/BoundCore-Setup.exe) and double-click it. It installs, opens and puts a shortcut on your desktop.
+2. Follow the short setup. It also helps you with the mod.
 
 **Windows may say "Windows protected your PC".** It does that for new apps without a paid certificate. If you downloaded the file from this page, click **More info**, then **Run anyway**.
 
-When there is a new version, the button at the bottom right of BoundCore says so. Your data stays when you update.
+## 2. Add the mod
 
-To remove BoundCore, open **Settings > Apps** in Windows. Your saved data stays in `%APPDATA%\BoundCore`. Delete that folder too if you want everything gone.
+The mod is called BoundCore Link. It fills in your pickaxe, enchant levels, gems, shards, rank and prices while you play, and makes the head of your skin your profile picture. It needs Minecraft Java **26.4.1** with **Fabric** and **Fabric API**.
 
-## Exiles+ is recommended
+1. [Download boundcore-link-0.5.0.jar](https://github.com/905kappa/BoundCore/releases/latest/download/boundcore-link-0.5.0.jar).
+2. Put it in your launcher:
 
-With the free mod [Exiles+](https://www.curseforge.com/minecraft/mc-mods/exiles) by LaylaTheOtt, you type `/mbqol dump` in the game and BoundCore reads your stats by itself. Without the mod you can still use BoundCore and type your numbers in.
+| Launcher | What to do |
+| --- | --- |
+| **Lunar Client** | Make a profile with Fabric and 26.4.1, open its **Mods** and drag the file in. Lunar brings Fabric API along. [Lunar's guide](https://lunarclient.com/news/how-to-add-your-own-mods-to-lunar-client) |
+| **Minecraft Launcher** | Run the [Fabric installer](https://fabricmc.net/use/installer/) for 26.4.1. Put [Fabric API](https://modrinth.com/mod/fabric-api) and the file into `%appdata%\.minecraft\mods`. |
+| **Modrinth App, CurseForge, Prism and others** | Make a Fabric profile for 26.4.1, add Fabric API, open the profile's folder and put the file into `mods`. |
+
+3. Start the game from that profile, join MineBounds and go to Exiles. The **Live** symbol in BoundCore turns green.
+4. Type `/xpinfo` in the chat now and then. That is the only way to get your exact XP.
+
+So far the mod has only been tested on Lunar Client. If it doesn't work on yours, please [tell me](https://github.com/905kappa/BoundCore/issues/new/choose).
+
+You can also use BoundCore without the mod and type your numbers in.
+
+## 3. Measure a mining session
+
+1. Sell your blocks and type `/xpinfo`.
+2. Press **Look for a mining session** in BoundCore. The session starts with the next block you break.
+3. Mine. You can sell in between.
+4. Sell again, type `/xpinfo` and press **End session**.
+
+A session also ends when you leave the mine, stop mining for a minute or switch builds. If you upgrade one enchant by more than 5 levels during a session, that session is deleted, so end it first.
+
+For the whole market, walk up to the price board in Wardenfall.
+
+## Updates
+
+- **The app:** the button at the bottom right says when there is a new version. Press it, then **Update now**. Your data stays.
+- **The mod:** it can't update itself. BoundCore tells you when there is a new one and shows how to swap the file. Keep only one `boundcore-link` file in `mods`.
+
+To remove the app, open **Settings > Apps** in Windows. Your saved data stays in `%APPDATA%\BoundCore`. To remove the mod, delete its file from `mods`.
 
 ## What it reads and what it sends
 
-- BoundCore reads the file Exiles+ writes, and your own sales, trips and rank-ups from the game's log. It doesn't save chat.
-- It doesn't change the game, click for you or play for you.
-- Everything you enter stays on your PC. There is no account and no tracking.
-- It only goes online to check this page for a new version.
+- The mod only reads what your game already knows, and only on MineBounds. It never clicks, moves or mines, and shows nothing on your screen.
+- It writes your own numbers and the head of your own skin to a file on your PC, in `config/boundcore` of your game folder. It keeps no chat and no names of other players.
+- Everything stays on your PC. There is no account and no tracking.
+- The app only goes online to check this page for a new version.
 
 ## Something wrong?
 
@@ -55,4 +85,4 @@ BoundCore is in beta. Some values in the game aren't published, so a few numbers
 
 <p><img src="images/kappa.png" width="40" align="middle" alt="Kappa's Minecraft head">&nbsp; <b>Made by Kappa</b></p>
 
-BoundCore is an independent fan project. It is not made by or part of MineBounds. The game, its data and its pictures belong to MineBounds and come from the [Exiles Wiki](https://minebounds.com/wiki/enchants). Exiles+ is made by LaylaTheOtt and is not part of BoundCore.
+BoundCore is an independent fan project. It is not made by or part of MineBounds. The game, its data and its pictures belong to MineBounds and come from the [Exiles Wiki](https://minebounds.com/wiki/enchants).
