@@ -53,4 +53,6 @@ BoundCore is in beta. Some values in the game aren't published, so a few numbers
 
 ## Credits
 
+<p><img src="images/kappa.png" width="40" align="middle" alt="Kappa's Minecraft head">&nbsp; <b>Made by Kappa</b></p>
+
 BoundCore is an independent fan project. It is not made by or part of MineBounds. The game, its data and its pictures belong to MineBounds and come from the [Exiles Wiki](https://minebounds.com/wiki/enchants). Exiles+ is made by LaylaTheOtt and is not part of BoundCore.
