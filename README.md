@@ -9,6 +9,8 @@
 
 BoundCore connects to your game and answers the questions you have while you mine. Which build earns the most with the levels I have? What should I buy next? What do I really make per hour?
 
+**Accuracy comes first:** it simulates the mine block by block with your own enchant levels, and its predictions are corrected with real recorded mining sessions. It keeps getting better with every update.
+
 <p align="center"><a href="https://youtu.be/8k2kAEfQd-4"><img src="images/video.jpg" width="640" alt="Watch the BoundCore video on YouTube"></a><br><b><a href="https://youtu.be/8k2kAEfQd-4">Watch the one-minute video</a></b></p>
 
 ## Find your best build
