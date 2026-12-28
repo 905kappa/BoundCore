@@ -3,32 +3,64 @@
 <p align="center">A free companion app for <a href="https://minebounds.com">MineBounds</a> Exiles, for Windows, with its own Minecraft mod.</p>
 <p align="center"><b><a href="https://github.com/905kappa/BoundCore/releases/latest/download/BoundCore-Setup.exe">⬇ Download the app</a></b> &nbsp;·&nbsp; <b><a href="https://github.com/905kappa/BoundCore/releases/latest/download/boundcore-link-0.5.0.jar">⬇ Read-only mod</a></b> &nbsp;·&nbsp; <b><a href="https://github.com/905kappa/BoundCore/releases/latest/download/boundcore-link-overlay-0.6.1.jar">⬇ Mod with overlay</a></b><br>Beta 2</p>
 
-![The Home page with a player's profile, stats, pickaxe and mining session](images/home.png)
+<p align="center"><a href="#1-install-the-app">Install the app</a> · <a href="#2-add-the-mod">Add the mod</a> · <a href="#3-measure-a-mining-session">Measure a session</a> · <a href="#updates">Updates</a> · <a href="#what-it-reads-and-what-it-sends">Privacy</a></p>
 
-## What it does
+![The Home page with a player's profile, pet, stats, pickaxe and mining session](images/home.png)
 
-- **Overlay:** shows gems and shards per hour, procs, Turbo and treasure maps right in your game. It is optional and comes with one of the two mods.
-- **Live:** counts your blocks, procs and Turbo while you mine.
-- **Mining log:** shows what you really earn per hour with each build.
-- **Build Explorer:** finds the best pickaxe builds for your enchant levels. Pick a goal, such as gems, shards or XP.
-- **Mutations:** compares all 5 mutations of any enchant and says which one is better for you, and why.
-- **Next Move:** makes a plan for your shards and gems, says how sure it is, and ticks off what you buy.
-- **Market:** shows which blocks pay more than usual right now, and which ones to keep.
-- **Pets:** shows the pet you have out next to your name.
-- **Timers:** Elder Mines and pet eggs, with reminders.
-- **Wiki:** every enchant, mine, pet and formula, with your own levels filled in. It works offline.
+BoundCore connects to your game and answers the questions you have while you mine. Which build earns the most with the levels I have? What should I buy next? What do I really make per hour?
 
-| Live | Build Explorer |
+<p align="center"><a href="https://youtu.be/8k2kAEfQd-4"><img src="images/video.jpg" width="640" alt="Watch the BoundCore video on YouTube"></a><br><b><a href="https://youtu.be/8k2kAEfQd-4">Watch the one-minute video</a></b></p>
+
+## Find your best build
+
+Pick a goal, such as gems, shards, XP or treasure maps. The **Build Explorer** plays the builds in a simulated mine with your own enchant levels and shows the best ones first.
+
+![The Build Explorer with nine goals and the best builds for gems](images/explorer.png)
+
+Can't decide between two builds? Put them side by side and see where each one wins.
+
+![Two builds compared for gems, shards, XP, Turbo, blocks and procs](images/duel.png)
+
+## Know what to buy next
+
+**Next Move** turns your shards and gems into a plan, with the best buy first. It says how sure it is, and the plan stays the same until you make a new one.
+
+![A Next Move plan that starts with a free build change and then a Turbo upgrade](images/next.png)
+
+## Pick the right mutation
+
+Choose any enchant and compare all 5 of its mutations at levels 1, 25, 50, 80 and 100. BoundCore names the best pick for 1, 2 or 3 slots and tells you why.
+
+![All 5 mutations of Top Up compared, with the best pick for 1, 2 and 3 slots](images/mutations.png)
+
+## See what you really earn
+
+With the mod, **Live** counts your blocks, procs and Turbo while you mine. The **Mining log** keeps every session, works out your gems, shards and XP per hour, and compares them with what BoundCore expected.
+
+| Live | Mining log |
 | --- | --- |
-| ![Live](images/live.png) | ![Build Explorer](images/explorer.png) |
-| **Next Move** | **Market** |
-| ![Next Move](images/next.png) | ![Market](images/market.png) |
+| ![Blocks, sales, Turbo and enchant procs of a running session](images/live.png) | ![Three mining sessions with gems, shards and rank XP per hour](images/log.png) |
 
-### The overlay in your game
+## See it in your game
+
+The mod with the overlay shows your gems and shards per hour, procs, Turbo and treasure maps right on your screen. It's optional.
 
 ![The overlay with shards, enchant procs and Turbo, and the inventory buttons](images/overlay.png)
 
-Drag the boxes where you want them, scroll to resize them and pick one of five themes, one of them plain black. Gems count when you sell. The buttons above your inventory are Sell, Warps, Auction House and Spawn. Sell asks for a second click.
+Drag the boxes where you want them, scroll to resize them and pick one of five themes. Gems count when you sell. The buttons above your inventory are Sell, Warps, Auction House and Spawn. Sell asks for a second click.
+
+![The five overlay themes: BoundCore, Amethyst, Frost, Old map and Plain](images/themes.png)
+
+## And there's more
+
+| Market | Wiki |
+| --- | --- |
+| ![Blocks that pay more or less than usual right now](images/market.png) | ![The wiki page of Black Hole with the player's own level filled in](images/wiki.png) |
+| Which blocks pay more than usual right now, and which ones to keep. | Every enchant, mine, pet and formula, with your own levels filled in. It works offline. |
+
+- **Profile:** your rank, pet, enchant levels and progress over time, with your skin as the picture.
+- **Timers:** Elder Mines and pet eggs, with reminders.
+- **Export:** save a mining session as a file and share it.
 
 ## 1. Install the app
 
