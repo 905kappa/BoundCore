@@ -1,12 +1,13 @@
 <p align="center"><img src="images/icon.png" width="96" alt=""></p>
 <h1 align="center">BoundCore</h1>
 <p align="center">A free companion app for <a href="https://minebounds.com">MineBounds</a> Exiles, for Windows, with its own Minecraft mod.</p>
-<p align="center"><b><a href="https://github.com/905kappa/BoundCore/releases/latest/download/BoundCore-Setup.exe">⬇ Download the app</a></b> &nbsp;·&nbsp; <b><a href="https://github.com/905kappa/BoundCore/releases/latest/download/boundcore-link-0.5.0.jar">⬇ Download the mod</a></b><br>Beta 2</p>
+<p align="center"><b><a href="https://github.com/905kappa/BoundCore/releases/latest/download/BoundCore-Setup.exe">⬇ Download the app</a></b> &nbsp;·&nbsp; <b><a href="https://github.com/905kappa/BoundCore/releases/latest/download/boundcore-link-0.5.0.jar">⬇ Read-only mod</a></b> &nbsp;·&nbsp; <b><a href="https://github.com/905kappa/BoundCore/releases/latest/download/boundcore-link-overlay-0.6.1.jar">⬇ Mod with overlay</a></b><br>Beta 2</p>
 
 ![The Home page with a player's profile, stats, pickaxe and mining session](images/home.png)
 
 ## What it does
 
+- **Overlay:** shows gems and shards per hour, procs, Turbo and treasure maps right in your game. It is optional and comes with one of the two mods.
 - **Live:** counts your blocks, procs and Turbo while you mine.
 - **Mining log:** shows what you really earn per hour with each build.
 - **Build Explorer:** finds the best pickaxe builds for your enchant levels. Pick a goal, such as gems, shards or XP.
@@ -22,6 +23,12 @@
 | **Next Move** | **Market** |
 | ![Next Move](images/next.png) | ![Market](images/market.png) |
 
+### The overlay in your game
+
+![The overlay with shards, enchant procs and Turbo, and the inventory buttons](images/overlay.png)
+
+Drag the boxes where you want them, scroll to resize them and pick one of five themes, one of them plain black. Gems count when you sell. The buttons above your inventory are Sell, Warps, Auction House and Spawn. Sell asks for a second click.
+
 ## 1. Install the app
 
 You need 64-bit Windows 10 or 11.
@@ -35,8 +42,14 @@ You need 64-bit Windows 10 or 11.
 
 The mod is called BoundCore Link. It fills in your pickaxe, enchant levels, gems, shards, rank and prices while you play, and makes the head of your skin your profile picture. It needs Minecraft Java **26.4.1** with **Fabric** and **Fabric API**.
 
-1. [Download boundcore-link-0.5.0.jar](https://github.com/905kappa/BoundCore/releases/latest/download/boundcore-link-0.5.0.jar).
-2. Put it in your launcher:
+1. Choose one of the two. Both connect to the app in the same way.
+
+| Mod | What you get |
+| --- | --- |
+| [Read-only: boundcore-link-0.5.0.jar](https://github.com/905kappa/BoundCore/releases/latest/download/boundcore-link-0.5.0.jar) | Only connects your game to the app. Nothing on your screen. |
+| [With overlay: boundcore-link-overlay-0.6.1.jar](https://github.com/905kappa/BoundCore/releases/latest/download/boundcore-link-overlay-0.6.1.jar) | Also shows gems and shards per hour, Turbo, procs and treasure maps while you play, and adds buttons for Sell, Warps, Auction House and Spawn to your inventory. Press **H** to move things and change the settings (**J** if you also use Exiles+). |
+
+2. Put the file in your launcher:
 
 | Launcher | What to do |
 | --- | --- |
@@ -47,7 +60,7 @@ The mod is called BoundCore Link. It fills in your pickaxe, enchant levels, gems
 3. Start the game from that profile, join MineBounds and go to Exiles. The **Live** symbol in BoundCore turns green.
 4. Type `/xpinfo` in the chat now and then. That is the only way to get your exact XP.
 
-The mod works on Lunar Client and CurseForge. The other launchers haven't been tested yet, so please [tell me](https://github.com/905kappa/BoundCore/issues/new/choose) how it goes.
+The read-only mod works on Lunar Client and CurseForge. The one with the overlay has only been tested on Lunar Client so far. The other launchers haven't been tested yet, so please [tell me](https://github.com/905kappa/BoundCore/issues/new/choose) how it goes.
 
 **BoundCore doesn't see the mod?** It looks through all your drives, which can take a minute, and says what is missing. You can also press **Choose the folder yourself** and pick your `mods` folder.
 
@@ -73,13 +86,13 @@ For the whole market, walk up to the price board in Wardenfall.
 ## Updates
 
 - **The app:** the button at the bottom right says when there is a new version. Press it, then **Update now**. Your data stays.
-- **The mod:** it can't update itself. BoundCore tells you when there is a new one and shows how to swap the file. Keep only one `boundcore-link` file in `mods`.
+- **The mod:** it can't update itself. BoundCore tells you when there is a new one and shows how to swap the file. Keep only one `boundcore-link` file in `mods`, also when you switch between the two.
 
 To remove the app, open **Settings > Apps** in Windows. Your saved data stays in `%APPDATA%\BoundCore`. To remove the mod, delete its file from `mods`.
 
 ## What it reads and what it sends
 
-- The mod only reads what your game already knows, and only on MineBounds. It never clicks, moves or mines, and shows nothing on your screen.
+- The mod only reads what your game already knows, and only on MineBounds. It never clicks, moves or mines. The read-only mod shows nothing on your screen. The one with the overlay sends a command only when you click its button.
 - It writes your own numbers and the head of your own skin to a file on your PC, in `config/boundcore` of your game folder. It keeps no chat and no names of other players.
 - To find your Minecraft, the app looks at the names of folders and files on your drives. It also reads your game's log to see how the game started and to pick up your own sales and rank-ups.
 - Everything stays on your PC, unless you export a session and send the file to someone yourself. There is no account and no tracking.
