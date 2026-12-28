@@ -14,7 +14,7 @@ body:
     attributes:
       label: Your BoundCore version
       description: It is on the button at the bottom right.
-      placeholder: "1.35"
+      placeholder: "1.39"
     validations:
       required: true
   - type: dropdown
@@ -27,3 +27,8 @@ body:
     attributes:
       label: Your Minecraft launcher
       placeholder: Lunar Client, CurseForge, Modrinth...
+  - type: textarea
+    id: info
+    attributes:
+      label: Info for help
+      description: Is it about the mod? Press "Copy info for help" on the Live page and paste it here.

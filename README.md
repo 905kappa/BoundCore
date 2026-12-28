@@ -10,8 +10,9 @@
 - **Live:** counts your blocks, procs and Turbo while you mine.
 - **Mining log:** shows what you really earn per hour with each build.
 - **Build Explorer:** finds the best pickaxe builds for your enchant levels. Pick a goal, such as gems, shards or XP.
-- **Next Move:** tells you what to buy next with your shards and gems, and how sure it is.
+- **Next Move:** makes a plan for your shards and gems, says how sure it is, and ticks off what you buy.
 - **Market:** shows which blocks pay more than usual right now, and which ones to keep.
+- **Pets:** shows the pet you have out next to your name.
 - **Timers:** Elder Mines and pet eggs, with reminders.
 - **Wiki:** every enchant, mine, pet and formula, with your own levels filled in. It works offline.
 
@@ -46,7 +47,9 @@ The mod is called BoundCore Link. It fills in your pickaxe, enchant levels, gems
 3. Start the game from that profile, join MineBounds and go to Exiles. The **Live** symbol in BoundCore turns green.
 4. Type `/xpinfo` in the chat now and then. That is the only way to get your exact XP.
 
-So far the mod has only been tested on Lunar Client. If it doesn't work on yours, please [tell me](https://github.com/905kappa/BoundCore/issues/new/choose).
+The mod works on Lunar Client and CurseForge. The other launchers haven't been tested yet, so please [tell me](https://github.com/905kappa/BoundCore/issues/new/choose) how it goes.
+
+**BoundCore doesn't see the mod?** It looks through all your drives, which can take a minute, and says what is missing. You can also press **Choose the folder yourself** and pick your `mods` folder.
 
 You can also use BoundCore without the mod and type your numbers in.
 
@@ -72,12 +75,13 @@ To remove the app, open **Settings > Apps** in Windows. Your saved data stays in
 
 - The mod only reads what your game already knows, and only on MineBounds. It never clicks, moves or mines, and shows nothing on your screen.
 - It writes your own numbers and the head of your own skin to a file on your PC, in `config/boundcore` of your game folder. It keeps no chat and no names of other players.
+- To find your Minecraft, the app looks at the names of folders and files on your drives. It also reads your game's log to see how the game started and to pick up your own sales and rank-ups.
 - Everything stays on your PC. There is no account and no tracking.
 - The app only goes online to check this page for a new version.
 
 ## Something wrong?
 
-[Report a problem](https://github.com/905kappa/BoundCore/issues/new/choose). Say what you did, what you saw and what you expected. A screenshot helps a lot.
+[Report a problem](https://github.com/905kappa/BoundCore/issues/new/choose). Say what you did, what you saw and what you expected. A screenshot helps a lot. If the mod isn't found or doesn't connect, press **Copy info for help** in the app and paste that too. Your Windows name and your chat are left out.
 
 BoundCore is in beta. Some values in the game aren't published, so a few numbers are estimates. The app marks them.
 
