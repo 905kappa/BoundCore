@@ -62,6 +62,12 @@ You can also use BoundCore without the mod and type your numbers in.
 
 A session also ends when you leave the mine, stop mining for a minute or switch builds. If you upgrade one enchant by more than 5 levels during a session, that session is deleted, so end it first.
 
+### Send me your sessions
+
+Your sessions help make the predictions better, most of all with builds I don't use. In the **Mining log**, press **Export** on a session, or **Export all**. The file lands in your Downloads folder. Send it to me on Discord. It holds the numbers of your sessions, but no names, skin or chat.
+
+### Prices
+
 For the whole market, walk up to the price board in Wardenfall.
 
 ## Updates
@@ -76,7 +82,7 @@ To remove the app, open **Settings > Apps** in Windows. Your saved data stays in
 - The mod only reads what your game already knows, and only on MineBounds. It never clicks, moves or mines, and shows nothing on your screen.
 - It writes your own numbers and the head of your own skin to a file on your PC, in `config/boundcore` of your game folder. It keeps no chat and no names of other players.
 - To find your Minecraft, the app looks at the names of folders and files on your drives. It also reads your game's log to see how the game started and to pick up your own sales and rank-ups.
-- Everything stays on your PC. There is no account and no tracking.
+- Everything stays on your PC, unless you export a session and send the file to someone yourself. There is no account and no tracking.
 - The app only goes online to check this page for a new version.
 
 ## Something wrong?
