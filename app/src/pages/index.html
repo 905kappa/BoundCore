@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BoundCore • MineBounds</title>
+<link rel="stylesheet" href="font.css"><link rel="stylesheet" href="style.css">
+<script defer src="saved-data.js"></script><script defer src="wiki-core.js"></script><script defer src="wiki-data.js"></script><script defer src="pictures.js"></script><script defer src="facts.js"></script><script defer src="calibration.js"></script><script defer src="sim.js"></script><script defer src="plan.js"></script><script defer src="advise.js"></script><script defer src="trends.js"></script><script defer src="market.js"></script><script defer src="model.js"></script><script defer src="engine.js"></script><script defer src="explore.js"></script><script defer src="builder.js"></script><script defer src="library.js"></script><script defer src="wiki.js"></script><script defer src="tips.js"></script><script defer src="next.js"></script><script defer src="xp.js"></script><script defer src="mutate.js"></script><script defer src="alerts.js"></script><script defer src="profile.js"></script><script defer src="pets.js"></script><script defer src="procs.js"></script><script defer src="log.js"></script><script defer src="summary.js"></script><script defer src="track.js"></script><script defer src="game.js"></script><script defer src="live.js"></script><script defer src="export.js"></script><script defer src="move.js"></script><script defer src="share.js"></script><script defer src="duel.js"></script><script defer src="home.js"></script><script defer src="menu.js"></script><script defer src="updates.js"></script><script defer src="welcome.js"></script><script defer src="app.js"></script>
+</head>
+<body>
+<header class="side">
+  <button class="brand" data-page="home" aria-label="BoundCore home"><span id="logo"></span><span>BoundCore</span></button>
+  <nav id="menu" aria-label="Tools"></nav>
+  <div class="quick"><button id="quickPrices" data-prices aria-label="Update market">Update market</button><button id="quickStats" data-stats aria-label="Update stats">Update stats</button></div>
+</header>
+<main class="wrap">
+<div class="pagehead"><div><h1 id="title"></h1><p id="subtitle"></p></div><div id="setupBar"></div></div>
+  <section id="home" hidden></section>
+  <section id="profile" hidden></section>
+  <section id="next" hidden><div id="nextAsk"></div><div id="nextMoves"></div></section>
+  <section id="sim" hidden>
+    <div id="goals" role="group" aria-label="Build goal"></div>
+    <div id="filters"></div>
+    <div id="results"></div>
+  </section>
+  <section id="builder" hidden>
+    <div class="workbench">
+      <div class="column"><div class="card">
+        <div class="line head"><h2>Your pickaxe</h2><button id="clear" class="quiet">Clear</button><button id="save">Save build</button></div>
+        <div id="table"></div>
+        <button id="add">+ Add enchant</button>
+      </div>
+      <div class="card" id="contrib"></div><div class="card" id="petGain"></div></div>
+      <aside class="card" id="gives"></aside>
+    </div>
+    <div class="card" id="upgrades"></div>
+    <div class="card" id="duel"></div>
+    <div class="two"><div class="card" id="links"></div><div class="card" id="saves"></div></div>
+  </section>
+  <section id="library" hidden>
+    <div class="line toolbar"><input id="search" placeholder="Search name, effect or tag" type="search" aria-label="Search enchants"><select id="filter" aria-label="Filter enchants"><option>All enchants</option><option>Recorded</option><option>Blank</option><option>Unowned</option><option>Unlocked</option></select><span id="progressLevels"></span><button class="primary" data-page="sim">Find builds with my levels</button></div>
+    <p class="hint">Type your level and press Enter for the next one. Use 0 for enchants you don’t own. <span id="blankMeans"></span></p>
+    <div id="catalog"></div>
+  </section>
+  <section id="mutations" hidden></section>
+  <section id="wiki" hidden>
+    <div class="wikiBar"><div class="line"><input type="search" id="wikiFind" placeholder="Search enchants, mines, items, formulas" aria-label="Search the wiki"><span id="wikiCount" role="status"></span></div><div id="wikiCats" role="group" aria-label="Category"></div></div>
+    <div class="wikiBody"><div id="wikiList"></div><div id="wikiEntry"></div></div>
+  </section>
+  <section id="market" hidden>
+    <div class="card" id="reviewBox">
+      <div class="line head"><p id="feedback" role="status"></p><button data-prices>Update market</button><button id="commit" class="primary">Save prices</button></div>
+    </div>
+    <div id="insight"></div>
+    <div class="card" id="history"></div>
+    <div class="card"><h2>All blocks</h2><p class="hint">Select a block to see its chart. The number in brackets is the change since the price before it. You can also type prices by hand.</p><div id="prices"></div></div>
+  </section>
+  <section id="live" hidden></section>
+  <section id="log" hidden></section>
+  <section id="tutorial" hidden></section>
+<footer>Independent fan tool. Game data from the <a href="https://minebounds.com/wiki/enchants" target="_blank" rel="noopener">Exiles Wiki ↗</a>. Pictures © MineBounds. Everything you enter stays on your computer.</footer>
+</main>
+<p id="status" role="status"></p>
+<dialog id="info"></dialog>
+<dialog id="shot" aria-labelledby="shotTitle">
+  <div class="line"><h2 id="shotTitle">Update market</h2><button class="quiet" data-close>Close</button></div>
+  <div id="dropZone" tabindex="0" role="button"><b>Press Ctrl+V to paste your screenshot</b><span>or drop it here, or click to choose a file</span></div>
+  <p><b>Prices:</b> crop it to the two price columns, from Amethyst Block to Cobalt. You check the numbers before anything is saved.</p>
+  <p><b>Your stats:</b> type /xpinfo in the game and take a screenshot of the whole text. With the mod, typing /xpinfo is enough.</p>
+  <p><b>Enchant procs:</b> take a screenshot of the Enchant Procs list from Exiles+. It goes with your mining session. With our mod you don’t need this.</p>
+  <p>BoundCore sees by itself which one it is. The picture is read on your computer and never uploaded.</p>
+  <p id="shotError" class="warn" role="alert"></p>
+  <input type="file" accept="image/*" hidden id="file">
+</dialog>
+<dialog id="statBox" aria-labelledby="statTitle"></dialog>
+<dialog id="setupBox" aria-labelledby="setupTitle">
+  <div class="line"><h2 id="setupTitle">Your setup</h2><button class="primary" data-close>Done</button></div>
+  <div class="fields">
+    <label>Prestige<select id="prestige"></select></label>
+    <label>Rank<select id="rank"></select></label>
+    <label>Weight limit<input id="cap" type="number" min="1" max="300"></label>
+    <label>Base level<input id="level" type="number" min="1" max="100" step="1"></label>
+    <label>Where you mine<select id="location"></select></label>
+    <label>Mine rules<select id="mine"><option>Standard</option><option>Millennium</option></select></label>
+    <label>Turbo upgrade<select id="turboTier"></select></label>
+  </div>
+  <label class="check"><input id="cobalt" type="checkbox"><span>I use a Cobalt Pickaxe</span></label>
+  <label class="check"><input id="midpoints" type="checkbox"><span>Ignore my saved prices and use the wiki’s middle prices</span></label>
+  <p>Base level fills in for every enchant whose level you haven’t entered under <a href="#library" data-close>Enchants</a>.</p>
+</dialog>
+<dialog id="timerBox"></dialog>
+<dialog id="meBox" aria-labelledby="meTitle"></dialog>
+<dialog id="shareBox" aria-labelledby="shareTitle"></dialog>
+<dialog id="updateBox" aria-labelledby="updateTitle"></dialog>
+<button id="updatesButton" aria-haspopup="dialog"></button>
+<div id="welcome" role="region" aria-label="First start" hidden></div>
+<div id="tour" hidden></div>
+<div id="toasts" popover="manual"></div>
+<div id="card" popover="manual"></div>
+</body></html>

@@ -1,0 +1,7 @@
+{
+  "required": false,
+  "package": "app.boundcore.link.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": ["ClientLevelMixin"],
+  "injectors": { "defaultRequire": 0 }
+}

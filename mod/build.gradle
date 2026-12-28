@@ -1,0 +1,37 @@
+// ./gradlew build makes build/libs/boundcore-link-<version>.jar. Needs Java 25.
+plugins {
+    id 'net.fabricmc.fabric-loom' version '1.19.7'
+}
+
+version = '0.5.0'
+group = 'app.boundcore'
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+}
+
+loom {
+    accessWidenerPath = file('src/main/resources/boundcore-link.accesswidener')
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(25)
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 25
+}
+
+processResources {
+    inputs.property 'version', version
+    filesMatching('fabric.mod.json') { expand 'version': version }
+}
+
+// For a test on your own computer: ./gradlew runClient, with a server on localhost.
+loom.runs.named('client') {
+    vmArg '-Dboundcore.test=true'
+    programArgs '--quickPlayMultiplayer', 'localhost:25565', '--username', 'Tester'
+}

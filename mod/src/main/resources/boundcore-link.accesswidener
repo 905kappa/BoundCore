@@ -1,0 +1,9 @@
+accessWidener v2 official
+
+# To read the bars at the top of the screen, where the server shows your gems, shards, Turbo and procs.
+accessible field net/minecraft/client/gui/components/BossHealthOverlay events Ljava/util/Map;
+
+# To find the file in which the game keeps your own skin.
+accessible field net/minecraft/client/resources/SkinManager skinTextures Lnet/minecraft/client/resources/SkinManager$TextureCache;
+accessible class net/minecraft/client/resources/SkinManager$TextureCache
+accessible field net/minecraft/client/resources/SkinManager$TextureCache root Ljava/nio/file/Path;

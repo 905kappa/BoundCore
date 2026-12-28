@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "boundcore-link",
+  "version": "${version}",
+  "name": "BoundCore Link",
+  "description": "Writes your own mining numbers from MineBounds to a file for the BoundCore app. It only reads: it never clicks, moves, mines or sends anything, and shows nothing on your screen.",
+  "authors": ["BoundCore"],
+  "license": "All-Rights-Reserved",
+  "environment": "client",
+  "entrypoints": { "client": ["app.boundcore.link.BoundCoreLink"] },
+  "accessWidener": "boundcore-link.accesswidener",
+  "mixins": ["boundcore-link.mixins.json"],
+  "depends": { "fabricloader": ">=0.20.1", "minecraft": "~26.4", "java": ">=25", "fabric-api": "*" }
+}

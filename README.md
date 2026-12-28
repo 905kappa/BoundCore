@@ -98,6 +98,10 @@ To remove the app, open **Settings > Apps** in Windows. Your saved data stays in
 - Everything stays on your PC, unless you export a session and send the file to someone yourself. There is no account and no tracking.
 - The app only goes online to check this page for a new version.
 
+## Source code
+
+This repository holds the source code of BoundCore: [app](app) is the Windows app, [mod](mod) is the read-only mod and [mod-overlay](mod-overlay) is the mod with the overlay.
+
 ## Something wrong?
 
 [Report a problem](https://github.com/905kappa/BoundCore/issues/new/choose). Say what you did, what you saw and what you expected. A screenshot helps a lot. If the mod isn't found or doesn't connect, press **Copy info for help** in the app and paste that too. Your Windows name and your chat are left out.

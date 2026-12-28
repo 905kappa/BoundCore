@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "boundcore-link",
+  "version": "${version}",
+  "name": "BoundCore Link + Overlay",
+  "description": "Shows your gems and shards per hour, enchant procs, Turbo and treasure maps while you mine on MineBounds, and does everything BoundCore Link does for the BoundCore app. Use this one or the normal BoundCore Link, not both.",
+  "authors": ["BoundCore"],
+  "license": "All-Rights-Reserved",
+  "environment": "client",
+  "entrypoints": { "client": ["app.boundcore.link.BoundCoreLink"] },
+  "accessWidener": "boundcore-link.accesswidener",
+  "mixins": ["boundcore-link.mixins.json"],
+  "depends": { "fabricloader": ">=0.20.1", "minecraft": "~26.4", "java": ">=25", "fabric-api": "*" }
+}
