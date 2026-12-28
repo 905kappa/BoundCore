@@ -3,7 +3,7 @@
 const duelPits=6
 // The same six pits as `report` in plan.js, one by one, so their average is the number every other page shows.
 labour.duel=(P,{set,ids,pits})=>Array.from({length:pits},(_,i)=>P.play(set,ids,25000,101+i,1))
-// `base` is what plain mining gives, so differences can be said in percent of everything you get.
+// `base` is what plain mining gives. Those rows are shown as times plain mining (2.04x and not +104%), because the difference compares everything you get: from 2.04x to 2.55x is 25% more, and with +104% and +155% nobody could see that.
 const duelRows=[['gems','Gems',100],['shards','Shards',100],['xp','Rank XP',100],['turbo','Turbo charge',100],['kept','Blocks kept',0],['blocks','Blocks broken',0,v=>v.hits+v.blocks],['procs','Procs',0],['map','Treasure maps',0,v=>v.plain+v.map]]
 // The same pits hit both builds, so the difference in each pit tells how much of the gap is chance. 2.57 is the 95% limit for six pits.
 // Under 1% counts as the same too, because nobody would notice it.
@@ -47,19 +47,22 @@ function duelView(){
   if(run!==duelRun||current!=='builder')return
   try{
    const [a,b]=await Promise.all(ids.map((l,i)=>ask('duel'+i,'duel',{set,ids:l,pits:duelPits})));if(run!==duelRun||!$('duelSays'))return
-   $('duelSays').classList.remove('stale');$('duelSays').innerHTML=duelTable(a,b)
+   $('duelSays').classList.remove('stale');$('duelSays').innerHTML=duelTable(a,b,ids)
   }catch(e){if(run===duelRun)$('duelSays').innerHTML='<p class="warn">The simulation stopped. '+esc(e.message.split('\n')[0])+'</p>'}
  },350)
 }
-// These count what enchants add. Here your own blocks are in too, so that the two numbers and the difference in percent agree.
-const duelTip={blocks:'Blocks broken per hour, with the ones you mine yourself',map:'Treasure map progress per hour, with the blocks you mine yourself'}
-function duelTable(a,b){
- const rows=duelRows.filter(([k])=>k!=='map'||[...a,...b].some(v=>v.map>0)).map(([k,name,base,of])=>({k,name,g:goalOf(k),...duelGap(a,b,k,base,of)})),cell=(r,side)=>'<td'+(r.better===side?' class="best"':'')+'>'+amount(side<0?r.left:r.right,r.g)+'</td>'
+const duelTip={gems:'Gems per hour',shards:'Shards per hour',xp:'Rank XP per hour',turbo:'How fast your Turbo bar fills',kept:'Blocks that end up in your backpack, with the ones you mine yourself',blocks:'Blocks broken, with the ones you mine yourself',procs:'How often your enchants go off. Repeats from Rewind and copies from Cascade don’t count',map:'Treasure map progress, with the blocks you mine yourself'}
+const timesPlain=v=>(1+v/100).toFixed(2)+'x'
+function duelTable(a,b,ids=[]){
+ const rows=duelRows.filter(([k])=>k!=='map'||[...a,...b].some(v=>v.map>0)).map(([k,name,base,of])=>({k,name,base,g:goalOf(k),...duelGap(a,b,k,base,of)})),shown=(r,v)=>r.base?timesPlain(v):amount(v,r.g),cell=(r,side)=>'<td'+(r.better===side?' class="best"':'')+'>'+shown(r,side<0?r.left:r.right)+'</td>'
  const wins=side=>rows.filter(r=>r.better===side).map(r=>r.k==='turbo'?r.name:r.name[0].toLowerCase()+r.name.slice(1))
  const l=wins(-1),r=wins(1),say=!l.length&&!r.length?'Both builds give about the same.':[l.length&&'The left one is better for '+listText(l)+'.',r.length&&'The right one is better for '+listText(r)+'.'].filter(Boolean).join(' ')
- return '<p class="duelSum">'+say+'</p><div class="scroll"><table class="duelTable"><thead><tr><th>In '+esc(setup().title)+'</th><th>Left</th><th>Right</th><th>Difference</th></tr></thead><tbody>'
- +rows.map(r=>'<tr'+(r.same?' class="same"':'')+'><th scope="row" data-tiphead="'+r.name+'" data-tip="'+esc(duelTip[r.k]||r.g.label[0].toUpperCase()+r.g.label.slice(1))+'."><span style="--tone:'+r.g.color+'">'+glyph(r.k)+r.name+'</span></th>'+cell(r,-1)+cell(r,1)+'<td>'+(r.same?'About the same':(r.better<0?'Left':'Right')+' gives '+(r.percent==null||r.percent>=1000?'far more':fmt(+r.percent.toFixed(r.percent<10?1:0))+'% more'))+'</td></tr>').join('')
- +'</tbody></table></div><p class="hint after">Both were mined in the same '+duelPits+' simulated pits, with your levels, pickaxe and prices. Numbers with % are next to plain mining, the others are per hour of mining. “About the same” means the gap is under 1% or could be chance.</p>'
+ const more=r=>r.percent==null||r.percent>=1000?'far more':fmt(+r.percent.toFixed(r.percent<10?1:0))+'% more',eg=rows.find(r=>r.base&&!r.same&&r.percent<1000)
+ const row=r=>'<tr'+(r.same?' class="same"':'')+'><th scope="row" data-tiphead="'+r.name+'" data-tip="'+esc(duelTip[r.k])+'.'+(r.base?' 1x is what you get without enchants. On other pages '+timesPlain(r.right)+' is written as '+amount(r.right,r.g)+'.':'')+'"><span style="--tone:'+r.g.color+'">'+glyph(r.k)+r.name+'</span></th>'+cell(r,-1)+cell(r,1)+'<td>'+(r.same?'About the same':(r.better<0?'Left':'Right')+' gives '+more(r))+'</td></tr>'
+ const part=(title,l)=>'<tbody><tr class="part"><th colspan="4" scope="rowgroup">'+title+'</th></tr>'+l.map(row).join('')+'</tbody>'
+ return '<p class="duelSum">'+say+'</p><div class="scroll"><table class="duelTable"><thead><tr><th>In '+esc(setup().title)+'</th><th>Left</th><th>Right</th><th>Difference</th></tr></thead>'
+ +part('Compared with mining without enchants (1x)',rows.filter(r=>r.base))+part('Per hour of mining',rows.filter(r=>!r.base))
+ +'</table></div><p class="hint after">'+(eg?'How to read it: '+(eg.better<0?shown(eg,eg.left)+' is '+more(eg)+' than '+shown(eg,eg.right):shown(eg,eg.right)+' is '+more(eg)+' than '+shown(eg,eg.left))+'. ':'')+(ids.flat().some(id=>id==='rewind'||id==='cascade')?'Repeats from Rewind and copies from Cascade don’t count as procs, but what they bring you is in all the other rows. ':'')+'“About the same” means the gap is under 1% or could be chance. Both were mined in the same '+duelPits+' simulated pits, with your levels, pickaxe and prices.</p>'
 }
 function initDuel(){
  $('duel').onchange=e=>{const side={duelLeft:'left',duelRight:'right'}[e.target.id];if(!side)return;state.duel={...state.duel,[side]:e.target.value};persist();duelView()}

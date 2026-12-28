@@ -307,7 +307,12 @@ function settleLive(){
  live.newSigns=0;d.prices={}
  d.live=true;d.sales=live.sales;d.bags=live.bags;live.sales=[];live.bags=[];live.dirtyDump=false
  if(!d.pick||!Object.keys(d.pick.levels).length)d.pick=null
+ const shows=()=>JSON.stringify([state.build,state.build.map(n=>state.lv[n]),state.cap]),before=shows(),saves=state.saves.length
  applyDump(d);sync();persist();saveGame();setupBar();checkPrices(true)
+ if(shows()===before)return
+ // The rows of the Pickaxe Builder go by their place in the build, so they have to follow at once. Not between press and release.
+ const draw=()=>{if(current!=='builder')return;if(livePressed)setTimeout(draw,100);else render()};draw()
+ if(liveReady&&state.saves.length>saves)say('Your pickaxe changed in the game. The build you had here is under Saved builds.')
 }
 // The hourly numbers take `rest` off the minutes, so it is put on top of the time you mined for this XP.
 function fairXp(o,r){const x=o.start?.prestige===o.end?.prestige&&xpMined(r);if(x)o.xp={gain:x.gain,minutes:x.minutes+o.rest}}

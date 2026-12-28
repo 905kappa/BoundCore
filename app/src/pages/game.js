@@ -101,7 +101,10 @@ function parseDump(text,when,known){
  }
  return out
 }
-if(typeof module!=='undefined')module.exports={gameLevel,plainText,petSign,parseDump,readSale,readBag,readBonus}
+// Whether the enchants in the game go on the pickaxe in the app. The mod sends your pickaxe every few seconds, so only when they changed in the game: otherwise a build you are putting together would be undone while you do it. `worn` is what the game showed before.
+const buildNames=l=>[...l].sort().join()
+const newOnPick=(worn,on,build)=>on.length>0&&buildNames(on)!==worn&&buildNames(on)!==buildNames(build)
+if(typeof module!=='undefined')module.exports={newOnPick,buildNames,gameLevel,plainText,petSign,parseDump,readSale,readBag,readBonus}
 // ── Using it ─────────────────────────────────────────────────────
 // boundCoreGame: maps are your treasure maps in the newest file, last what it said about you (for the summary), seen is the newest file already used, did what it changed, ask a pet that may be yours, no the pets you said aren't.
 const gameKey='boundCoreGame',blankGame={seen:0,did:[],time:0,ask:null,no:[],build:'',maps:null,last:null}
@@ -145,12 +148,12 @@ function applyDump(d){
   if(up.length)did.push(up.map(n=>n+' '+levels[n]).join(', '))
   if(cap&&set(state,'cap',cap)){did.push(cap+' weight limit');view.cap=null}
   if(p){if(state.pick!==p.id)set(state,'picks',[...new Set([...(state.picks||[]),pickNow().id,p.id])].filter(x=>x!=='scrap'));set(state,'pick',p.id);set(state,'cobalt',!!p.cobalt)}
-  if(on.length&&!samePick(old,on)){
+  if(newOnPick(game.build,on,old)){
    // A build you were planning is kept under Saved builds. The one from the last file isn't, because you wore it.
-   if(old.length&&old.slice().sort().join()!==game.build&&!state.saves.some(s=>samePick(s.build,old)))set(state,'saves',[buildCopy(),...state.saves])
+   if(old.length&&buildNames(old)!==game.build&&!state.saves.some(s=>samePick(s.build,old)))set(state,'saves',[buildCopy(),...state.saves])
    set(state,'build',on);set(state,'pins',state.pins.filter(n=>on.includes(n)));did.push('the enchants on your pickaxe')
   }
-  const wore=game.build;back.push(()=>game.build=wore);game.build=on.slice().sort().join()
+  if(on.length){const wore=game.build;back.push(()=>game.build=wore);game.build=buildNames(on)}
  }
  if(d.xp&&(!newest||d.xp.time>newest.time&&d.xp.total!==newest.total)){
   const spot=placeXp(d.xp,+state.prestige,newest)
@@ -191,6 +194,13 @@ function addPrices(prices,time,did=[],back=[],live=false){
  state.history=[...state.history,row].sort((a,b)=>a.time-b.time);back.push(()=>state.history=state.history.filter(o=>o.time!==row.time||!o.part!==full))
  did.push(full?'today’s whole market':count+' prices from your mine')
  return full
+}
+// A build that isn't the one you wear in the game says so, with the way back.
+const isPlan=()=>!!window.desk&&!noModHome()&&!!game.build&&buildNames(state.build)!==game.build
+function planNotes(){for(const el of document.querySelectorAll('.planNote')){el.hidden=!isPlan();el.innerHTML=el.hidden?'':'<div class="thin"><p><b>This build is a plan.</b> Your pickaxe in the game has other enchants.</p><button data-worn>Use my pickaxe from the game</button></div>'}}
+function wearGame(){
+ const old=state.build.slice(),pins=state.pins.slice();state.build=game.build.split(',').filter(n=>get(n));state.pins=pins.filter(n=>state.build.includes(n))
+ persist();setupBar();refresh();say('Your pickaxe from the game is back.',()=>{state.build=old;state.pins=pins;persist();setupBar();refresh()})
 }
 function showGame(){sync();persist();saveGame();setupBar();checkPrices(true);historyView();if(current==='market')marketView();else refresh()}
 function takeDump({text,time}){

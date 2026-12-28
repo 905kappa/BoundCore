@@ -11,6 +11,7 @@
 - **Live:** counts your blocks, procs and Turbo while you mine.
 - **Mining log:** shows what you really earn per hour with each build.
 - **Build Explorer:** finds the best pickaxe builds for your enchant levels. Pick a goal, such as gems, shards or XP.
+- **Mutations:** compares all 5 mutations of any enchant and says which one is better for you, and why.
 - **Next Move:** makes a plan for your shards and gems, says how sure it is, and ticks off what you buy.
 - **Market:** shows which blocks pay more than usual right now, and which ones to keep.
 - **Pets:** shows the pet you have out next to your name.

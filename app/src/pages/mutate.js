@@ -18,7 +18,10 @@ function setMutation(id,slots,on){
 function mutateInput({real,...q}=nextInput()){
  return {...q,shards:0,gems:0,elder:[],prestige:null,picks:q.picks.filter(p=>p.id===q.pick).map(p=>({id:p.id,gear:p.gear})),on:Object.fromEntries(Object.keys(state.mut||{}).map(id=>[id,chosenOf(id)])),extraSlot:extraSlot(),prestigeNow:+state.prestige}
 }
-const mutateMemo='boundCoreMutate',mutateKey=q=>[boundSim,boundPlan,boundAdvise].reduce((s,f)=>s+String(f).length,0)+JSON.stringify(q)
+// Kept answers are only good for the mutations they were worked out with. A game patch changes this text.
+const hash=t=>{let a=5381,b=52711;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);a=a*33^c;b=b*33^c}return (a>>>0).toString(36)+(b>>>0).toString(36)}
+const mutationPrint=hash(WIKI.enchants.map(x=>x.id+x.weight+JSON.stringify(x.mutations.map(m=>[m.id,m.slots,m.change]))).join())
+const mutateMemo='boundCoreMutate',mutateKey=q=>[boundSim,boundPlan,boundAdvise].reduce((s,f)=>s+String(f).length,0)+mutationPrint+JSON.stringify(q)
 async function mutateAnswer(q,step){
  const key=mutateKey(q);try{const o=JSON.parse(localStorage[mutateMemo]||'null');if(o?.key===key)return o.r}catch{}
  // The long runs are shared out over a few workers.
@@ -61,11 +64,12 @@ function mutationCard(r,m,g){
 
 // ── Page ──
 const mutateView={run:0,last:null,add:null}
-function mutationEditor(id){
+function mutationEditor(id,open){
  const have=slotsOf(id),room=roomFor(id),left=room-usedSlots(id),x=enchantById.get(id),on=chosenOf(id),most=Math.max(openSlots(),have)
  return '<div class="card mutant"><div class="line head"><button class="name" data-info="'+id+'">'+icon(x.name)+'<div>'+x.name+'<span>Level '+(state.lv[x.name]??state.level)+'</span></div></button><label>Slots open <select data-slots="'+id+'">'+Array.from({length:most+1},(_,n)=>'<option value="'+n+'"'+(n===have?' selected':'')+'>'+n+'</option>').join('')+'</select></label></div>'
  +(have?'<p>'+(left?slotText(left)+' free. Mark the mutations you picked.':'All slots are used.')+'</p>':'')
- +(!have?'':'<div class="picks">'+x.mutations.map(m=>{const yes=on.includes(m.id);return '<button data-mutation="'+id+':'+m.id+'" aria-pressed="'+yes+'"'+(!yes&&m.slots>left?' disabled':'')+'><b>'+m.name+'</b><small>'+slotText(m.slots)+'</small><span>'+esc(m.effect)+(m.change?'':' (not scored)')+'</span></button>'}).join('')+'</div>')+'</div>'
+ +(!have?'':'<div class="picks">'+x.mutations.map(m=>{const yes=on.includes(m.id);return '<button data-mutation="'+id+':'+m.id+'" aria-pressed="'+yes+'"'+(!yes&&m.slots>left?' disabled':'')+'><b>'+m.name+'</b><small>'+slotText(m.slots)+'</small><span>'+esc(m.effect)+(m.change?'':' (not scored)')+'</span></button>'}).join('')+'</div>')
+ +(have&&left>0&&on.length<x.mutations.length?'<details class="freeSlot" data-free="'+id+'"'+(open?' open':'')+'><summary>Compare the numbers for your free '+(left>1?'slots':'slot')+'</summary><div></div></details>':'')+'</div>'
 }
 const shortAmount=n=>n>=1e6?(n/1e6).toFixed(2)+'m':Math.round(n/1000)+'k'
 function mutationRow(o){
@@ -75,18 +79,25 @@ function mutationRow(o){
 function mutations(){
  const box=$('mutations'),g=nextGoal(),row=slotRows[0],mine=data.filter(x=>slotsOf(x.id)||+state.lv[x.name]===100||mutateView.add===x.id).map(x=>x.id),step=(n,t,p)=>'<li><span class="place">'+n+'</span><div><b>'+t+'</b><p>'+p+'</p></div></li>'
  const rest=data.filter(x=>allowed(x)&&!mine.includes(x.id)).map(x=>x.name).sort()
- box.innerHTML='<div class="card explain"><h2>How mutations work</h2><p class="lead">You trade an enchant’s levels for a permanent upgrade. It goes from level 100 back to 1, and you pick a mutation that makes it better than before once it is back up.</p><ol>'
+ const how='<div class="card explain"><h2>How mutations work</h2><p class="lead">You trade an enchant’s levels for a permanent upgrade. It goes from level 100 back to 1, and you pick a mutation that makes it better than before once it is back up.</p><ol>'
  +step(1,'Reach level 100','Only an enchant at level 100 can be mutated.')
  +step(2,'Get '+fmt(row[2])+' Mutated Shards','They only come from the Mutation Mine in Wardenfall, which costs 200,000 gems per hour. The second slot costs '+fmt(slotRows[1][2])+', and so on.')
  +step(3,'Spend your normal shards','Mutating takes every shard you have, so buy levels for other enchants first.')
  +step(4,'Mutate and pick one','Talk to the Architect in Wardenfall. Each enchant has five mutations. The strong ones need two or three slots.')
  +step(5,'Climb back','Each level now costs 35% more shards per slot, and needs some blocks mined by hand first. Buy a level as soon as its blocks are done.')
  +'</ol><p>'+slotRows.map((r,i)=>(i?'slot ':'Slot ')+r[0]+' from Prestige '+r[1]).join(', ')+'. '+wikiLink('topic/mutations','All the details')+'</p></div>'
- +(mutationReady()?'':'<div class="card nudge"><div><b>Mutations start at Prestige '+row[1]+'</b><p>You are Prestige '+state.prestige+'. The list below shows what to aim for.</p></div></div>')
- +'<div class="line head gap"><h2>Which ones are worth it for you</h2><label class="inline">I want more <select id="mutateGoal">'+nextGoals.map(o=>'<option value="'+o.id+'"'+(o.id===g.id?' selected':'')+'>'+({all:'Of everything',gems:'Gems',shards:'Shards',xp:'Rank XP'}[o.id])+'</option>').join('')+'</select></label></div><div class="card" id="mutateList"><p class="quietNote" id="mutateStep">Comparing every mutation…</p></div>'
- +(mutationReady()?'<div class="line head gap"><h2>Your mutations</h2><label class="inline">Mutated Shards <input id="mutShards" inputmode="decimal" autocomplete="off" placeholder="0" value="'+(state.mutShards?fmt(state.mutShards):'')+'"></label></div>'+(mine.length?'':'<p class="hint">Enchants show up here once you set them to level 100. If you have already mutated one, add it.</p>')+mine.map(mutationEditor).join('')+'<select id="mutateAdd" aria-label="Add an enchant you mutated"><option value="">Add an enchant you mutated…</option>'+rest.map(n=>'<option value="'+idOf(n)+'">'+n+'</option>').join('')+'</select>':'')
- +'<div class="card"><h2>Good to know</h2><dl class="read cols"><div><dt>Mutate two close together</dt><dd>The same hand-mined blocks count for every mutated enchant on your pickaxe.</dd></div><div><dt>Choices are final</dt><dd>A Mutation Scraper (500 MineBucks at Ol’dur) removes all mutations from one enchant. Its slots stay open.</dd></div><div><dt>Copies stay plain</dt><dd>Extra casts from Cascade and Rewind ignore mutations.</dd></div><div><dt>What is a guess</dt><dd>How many Mutated Shards a visit brings is not published, so their gem cost is left out. Where the wiki leaves a value open, such as how much crumbles, the gain is shown as a range that covers the possibilities.</dd></div></dl></div>'
- mutateList()
+ box.innerHTML=(mutationReady()?'':'<div class="card nudge"><div><b>Mutations start at Prestige '+row[1]+'</b><p>You are Prestige '+state.prestige+'. The list below shows what to aim for.</p></div></div>')
+ +'<div class="line head"><span></span><label class="inline">I want more <select id="mutateGoal">'+nextGoals.map(o=>'<option value="'+o.id+'"'+(o.id===g.id?' selected':'')+'>'+({all:'Of everything',gems:'Gems',shards:'Shards',xp:'Rank XP'}[o.id])+'</option>').join('')+'</select></label></div>'+mutantCard()
+ +'<div class="line head gap"><h2>Which ones are worth it for you</h2></div><div class="card" id="mutateList"><p class="quietNote" id="mutateStep">Comparing every mutation…</p></div>'
+ +(mutationReady()?'<div class="line head gap"><h2>Your mutations</h2><label class="inline">Mutated Shards <input id="mutShards" inputmode="decimal" autocomplete="off" placeholder="0" value="'+(state.mutShards?fmt(state.mutShards):'')+'"></label></div>'+(mine.length?'':'<p class="hint">Enchants show up here once you set them to level 100. If you have already mutated one, add it.</p>')+mine.map(id=>mutationEditor(id,id===mine.find(o=>slotsOf(o)&&roomFor(o)>usedSlots(o)))).join('')+'<select id="mutateAdd" aria-label="Add an enchant you mutated"><option value="">Add an enchant you mutated…</option>'+rest.map(n=>'<option value="'+idOf(n)+'">'+n+'</option>').join('')+'</select>':'')
+ +'<div class="card"><h2>Good to know</h2><dl class="read cols"><div><dt>Mutate two close together</dt><dd>The same hand-mined blocks count for every mutated enchant on your pickaxe.</dd></div><div><dt>Choices are final</dt><dd>A Mutation Scraper (500 MineBucks at Ol’dur) removes all mutations from one enchant. Its slots stay open.</dd></div><div><dt>Copies stay plain</dt><dd>Extra casts from Cascade and Rewind ignore mutations.</dd></div><div><dt>What is a guess</dt><dd>How many Mutated Shards a visit brings is not published, so their gem cost is left out. Where the wiki leaves a value open, such as how much crumbles, the gain is shown as a range that covers the possibilities.</dd></div></dl></div>'+how
+ showCompare()
+}
+// The table you asked for comes first, then your own free slots, then the list.
+async function showCompare(){
+ const main=$('compareBox'),id=compareView.id,first=fillCompare(main,id,[],null)
+ for(const d of $('mutations').querySelectorAll('[data-free]')){const go=()=>{const b=d.querySelector('div');if(!b.innerHTML)fillCompare(b,d.dataset.free,chosenOf(d.dataset.free),roomFor(d.dataset.free)-usedSlots(d.dataset.free))};d.ontoggle=()=>{if(d.open)go()};if(d.open)go()}
+ await first;if(main.isConnected)mutateList()
 }
 async function mutateList(){
  const run=++mutateView.run,box=$('mutateList'),q=mutateInput()
@@ -102,7 +113,8 @@ function initMutations(){
  box.onchange=e=>{
   const el=e.target
   if(el.dataset.slots){const id=el.dataset.slots;setMutation(id,+el.value,chosenOf(id));mutateView.add=id;fitBuild();return again()}
-  if(el.id==='mutateGoal'){state.nextGoal=el.value;persist();return mutateList()}
+  if(el.id==='mutateGoal'){state.nextGoal=el.value;return again()}
+  if(el.id==='compareWho'){compareView.id=el.value;return void fillCompare($('compareBox'),el.value,[],null)}
   if(el.id==='mutateAdd'&&el.value){mutateView.add=el.value;if(!slotsOf(el.value))setMutation(el.value,1,[]);return again()}
   if(el.id==='mutShards'){const v=el.value.trim()?readAmount(el.value):0;if(v==null){say('Type a number, such as 1000 or 1.2k.');el.value='';return}state.mutShards=v;persist()}
  }

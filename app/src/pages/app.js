@@ -130,6 +130,7 @@ document.onclick=e=>{
  if(el.id==='openSetup'||d.setup!=null){sync();return $('setupBox').showModal()}
  if(d.prices!=null||d.stats!=null){$('shotError').textContent='';$('shotTitle').textContent=d.stats!=null?'Update stats':'Update market';return $('shot').showModal()}
  if(d.page)return page(d.page)
+ if(d.worn!=null)return wearGame()
  if(d.go)return location.hash=d.go
  if(d.block){selected=+d.block;page('market');return focusChart(selected)}
  if(d.info)return location.hash='wiki/enchants/'+d.info

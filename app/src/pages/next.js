@@ -255,7 +255,7 @@ function showNext(p){
 }
 // The last answer is kept in this browser, so the same question is answered at once.
 const nextMemo='boundCoreNext',nextCode=[boundSim,boundPlan,boundAdvise].reduce((s,f)=>s+String(f).length,0)
-const nextKey=q=>nextCode+JSON.stringify(q)
+const nextKey=q=>nextCode+(Object.keys(q.set?.mut||{}).length?mutationPrint:'')+JSON.stringify(q)
 function nextKept(q){try{const o=JSON.parse(localStorage[nextMemo]||'null');return o?.key===nextKey(q)?o.r:null}catch{return null}}
 // One calculation at a time. The page and the summary after a dump share it. In the background it uses one worker, so the game keeps its speed.
 let nextJob=null

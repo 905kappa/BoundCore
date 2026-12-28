@@ -3,6 +3,16 @@
 // text is the summary, added is the list you see after a click, and go is the page to look at (id and button text).
 const phase='Beta 2'
 const updates=[
+ {version:'1.41',date:'28 December 2026',title:'Compare all 5 mutations',text:'Pick any enchant on the Mutations page and see what each of its five mutations does, which one is better, and why.',
+  added:['A table with the real numbers at levels 1, 25, 50, 80 and 100, without a mutation and with each of the five.',
+   'What each one earns you at those levels, from the simulated mine with your own enchant levels.',
+   'The best pick with 1, 2 or 3 slots, in plain words. Two small mutations together are compared with one big one.',
+   'What can’t be worked out says “Not known” or “Not sure” instead of showing a guess.',
+   'An enchant with a free slot shows the same comparison under “Your mutations”.',
+   '“How mutations work” moved to the bottom of the page.',
+   'Lightened and Streamlined now take 5 off the weight of every enchant that has them, as in the game’s patch of 28 December.',
+   'Fixed: while Minecraft was open with the mod, the Pickaxe Builder kept going back to the enchants on your pickaxe in the game, so enchants you had just added disappeared. A build you plan now stays until you change your pickaxe in the game.',
+   '“Compare two builds” is easier to read: gems, shards, XP and Turbo are shown as times plain mining, such as 1.40x and 1.60x, so you can follow the difference. The results are the same.'],go:['mutations','Open Mutations']},
  {version:'1.40',date:'28 December 2026',title:'Export your mining sessions',text:'Save one mining session or all of them as a file, and send it to somebody who can learn from the numbers.',
   added:['Every session in the Mining log has an Export button, and “Export all” takes them all at once.',
    'The file goes to your Downloads folder, and the folder opens with the file selected.',

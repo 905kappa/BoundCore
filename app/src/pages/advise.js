@@ -348,8 +348,9 @@ function choices(id,room){
  for(let k=1;k<1<<list.length;k++){const on=list.filter((_,i)=>k>>i&1).map(m=>m.id);if(slotCost(id,on)<=room)all.push(on)}
  return all.filter(a=>!all.some(b=>b.length>a.length&&a.every(x=>b.includes(x))))
 }
-function mutate(q,say=()=>{}){
- const {goal,set}=q,gear=q.picks.find(p=>p.id===q.pick).gear,cap=set.cap,base=P.context(set),had=set.mut||{},slots=id=>q.slots?.[id]||0,resin=q.extraSlot?1:0
+// What both mutation questions share: rating a build, playing one piece of a long run, and builds to start from.
+function bench(q){
+ const {goal,set}=q,gear=q.picks.find(p=>p.id===q.pick).gear,cap=set.cap,base=P.context(set),had=set.mut||{}
  const at=(id,l,on)=>({...set,lv:{...q.lv,[id]:l},mut:on?{...had,[id]:on}:had})
  const rate=s=>{const c={...base,set:s};return ids=>worth(rates(P.estimate(ids,c),s,gear,q.turbo,q.xpShare),goal)}
  // One piece of a long run. Piece k always meets the same rock and luck, so two builds are compared like for like.
@@ -357,10 +358,15 @@ function mutate(q,say=()=>{}){
   const at=P.under(s,g),r=sim.run(P.job(at,ids,{hits:20000,seed:1000+37*k,world:1+k%6,dug:[.07,.2,.33][k%3],guess:g}))
   return worth(rates(P.measure(r.S,r.hits,at,ids,{...sim.guess,...g}),at,gear,q.turbo,q.xpShare),goal)
  }
- const memo=new Map(),run=(s,ids,k)=>{const key=JSON.stringify([ids.map(id=>[id,s.lv[id],s.mut[id]]),k]);if(!memo.has(key))memo.set(key,piece(s,ids,k));return memo.get(key)}
+ const memo=new Map(),run=(s,ids,k,g)=>{const key=JSON.stringify([ids.map(id=>[id,s.lv[id],s.mut[id]]),k,g]);if(!memo.has(key))memo.set(key,piece(s,ids,k,g));return memo.get(key)}
  const mean=a=>a.reduce((x,y)=>x+y,0)/a.length,error=a=>{const m=mean(a);return Math.sqrt(a.reduce((x,y)=>x+(y-m)**2,0)/(a.length-1)/a.length)}
- const pool=q.pool.filter(id=>q.lv[id]>0||id===q.only),general=beam(rate({...set,lv:q.lv,mut:had}),pool,q.pins,cap,24,60,set).map(o=>o.ids),rows=[]
+ const pool=q.pool.filter(id=>q.lv[id]>0||id===q.only),general=beam(rate({...set,lv:q.lv,mut:had}),pool,q.pins,cap,24,60,set).map(o=>o.ids)
  const best=(s,builds,n=1)=>{const f=rate(s),fit=builds.filter(ids=>P.weigh(ids,s)<=cap).map(ids=>({ids,r:f(ids)})).sort((a,b)=>b.r-a.r);return n>1?fit.slice(0,n):fit[0]}
+ const unique=list=>[...new Map(list.map(ids=>[ids.join(),ids])).values()]
+ return {cap,at,rate,piece,run,mean,error,pool,general,best,unique}
+}
+function mutate(q,say=()=>{}){
+ const {cap,at,rate,piece,run,mean,error,pool,general,best,unique}=bench(q),slots=id=>q.slots?.[id]||0,resin=q.extraSlot?1:0,rows=[]
  const ids=q.pool.filter(id=>e[id].mutations.some(m=>m.change))
  ids.forEach((id,i)=>{
   if(i%6===0)say('Comparing every mutation',.05+.55*i/ids.length)
@@ -385,7 +391,6 @@ function mutate(q,say=()=>{}){
  // The estimate only sifts. Every number that is shown comes from the simulation, and a row that is not certain is left out.
  const per=o=>o.gain/(o.shards||1),ready=o=>o.kind==='choose'||o.level>=100&&o.opens<=q.prestigeNow,opens=rows.filter(o=>o.kind==='open').sort((a,b)=>per(b)-per(a))
  const lead=[...new Set([...rows.filter(ready).sort((a,b)=>per(b)-per(a)).slice(0,8),...opens.slice(0,10)])],part=q.part||[0,1],mine=lead.filter((_,i)=>i%part[1]===part[0])
- const unique=list=>[...new Map(list.map(ids=>[ids.join(),ids])).values()]
  mine.forEach((o,i)=>{
   say('Playing the best ones in the simulated mine',.4+.55*i/mine.length)
   const s=o.o.s,both=unique([...o.o.builds,...o.top].map(b=>b.ids)).filter(ids=>P.weigh(ids,s)<=cap&&P.weigh(ids,o.plain)<=cap),light=o.o.builds.map(b=>b.ids).filter(ids=>P.weigh(ids,o.plain)>cap)
@@ -412,6 +417,37 @@ function mutate(q,say=()=>{}){
  })
  const clean=({o:_,top:t,plain,...rest})=>({...rest,percent:percent(rest.gain),least:percent(rest.low),most:percent(rest.high)})
  return {rows:mine.filter(o=>o.checked||q.all).sort((a,b)=>per(b)-per(a)).map(clean),tested:ids.length}
+}
+// ── Every mutation of one enchant ── at one level, against the same enchant at the same level with only `q.on`.
+// Both sides carry the enchant and play the same rock with the same luck. `sets` are the lists of mutations to compare.
+// low and high hold the noise and every unpublished value at both ends. over[i][j] says that set i beats set j in every one of those cases.
+function compare(q){
+ // Wide enough for as few as six pieces, where twice the error would miss now and then.
+ const SPREAD=2.6
+ const {id,level:l,sets}=q,{cap,at,rate,run,mean,error,pool,general,best,unique}=bench(q),plain=at(id,l,q.on||[])
+ let keep=[...new Set([...q.pins,id])].sort();if(P.weigh(keep,plain)>cap||keep.length>G.sockets)keep=[id]
+ if(P.weigh(keep,plain)>cap)return {level:l,heavy:true}
+ // Blocks the enchant breaks by itself, for enchants whose blasts don't hang on something the wiki leaves open.
+ const alone=e[id].destructive&&!P.doubts.some(d=>d.id!=='crumble'&&d.needs(e[id],plain)),broken=s=>alone?P.play(s,[id],60000,201,3).blocksHit:null
+ const use=[...new Set([...pool,id])],width=10,grow=s=>beam(rate(s),use,keep,cap,width,16,s).map(o=>o.ids),builds=[...general.filter(ids=>keep.every(x=>ids.includes(x))),...grow(plain)]
+ const sides=sets.map(on=>{const s=at(id,l,on),lighter=P.weigh([id],s)<P.weigh([id],plain),mine=lighter?[...builds,...grow(s)]:builds;return {on,s,tops:best(s,mine,2).map(b=>b.ids)}})
+ // Both sides may pick from the same builds. Only a lighter mutation may add some that would not fit without it.
+ const fits=ids=>P.weigh(ids,plain)<=cap,both=unique([...best(plain,builds,2).map(b=>b.ids),...sides.flatMap(x=>x.tops).filter(fits)])
+ const pick=(s,list)=>unique(list).filter(ids=>P.weigh(ids,s)<=cap).map(ids=>({ids,r:mean([1,2,3].map(k=>run(s,ids,k)))})).sort((a,b)=>b.r-a.r).slice(0,2).map(b=>b.ids)
+ const from=10,top=(s,list,n)=>list.map(ids=>{const a=[];for(let k=from;k<from+n;k++)a.push(run(s,ids,k));return {ids,a,r:mean(a)}}).sort((a,b)=>b.r-a.r)[0]
+ const old=pick(plain,both)
+ for(const x of sides){
+  x.list=pick(x.s,[...both,...x.tops])
+  let n=6,a,b;do{a=top(plain,old,n);b=top(x.s,x.list,n);x.d=b.a.map((v,k)=>v-a.a[k]);x.off=Math.max(.002,SPREAD*error(x.d));n+=6}while(x.off>Math.max(.004,.1*Math.abs(mean(x.d)))&&n<=24)
+  x.gain=mean(x.d);x.build=b.ids;x.was=a.ids
+ }
+ const few=[from,from+1,from+2],inside=[...new Set(sides.flatMap(x=>[...x.build,...x.was]))],ends=P.doubts.filter(d=>sides.some(x=>inside.some(o=>d.needs(e[o],x.s)))).flatMap(d=>[...d.ends,...(d.far||[])])
+ for(const x of sides){
+  x.shift=ends.map(g=>mean(few.map(k=>run(x.s,x.build,k,g)-run(plain,x.was,k,g)-(run(x.s,x.build,k)-run(plain,x.was,k)))))
+  x.low=x.gain-x.off+Math.min(0,...x.shift);x.high=x.gain+x.off+Math.max(0,...x.shift)
+ }
+ const beats=(x,y)=>{const n=Math.min(x.d.length,y.d.length),d=x.d.slice(0,n).map((v,k)=>v-y.d[k]),lead=x.gain-y.gain-Math.max(.002,SPREAD*error(d));return lead+Math.min(0,...x.shift.map((v,k)=>v-y.shift[k]))>.002}
+ return {level:l,broken:broken(plain),rows:sides.map(x=>({on:x.on,gain:percent(x.gain),low:percent(x.low),high:percent(x.high),broken:broken(x.s),build:x.build})),over:sides.map(x=>sides.map(y=>x!==y&&beats(x,y)))}
 }
 // ── Next upgrades for one build ── The enchants stay as they are and only their levels go up.
 const PURPOSES=['gems','xp','shards','turbo','kept','map','blocks','procs']
@@ -536,6 +572,6 @@ function raise(q,say=()=>{}){
   one:lead&&{id:lead.one,to:lead.to[lead.one],cost:lead.cost,percent:percent(lead.now)},flips,close:near?{...clean(Object.keys(other.to).map(id=>({id,from:from[id],to:other.to[id],cost:price(id,from[id],other.to[id]),gain:0}))[0])}:null,
   income:yields(P.report(q.set,ids,60000),q.set,q)}
 }
-return {rates,worth,percent,advise,mutate,climb,beam,purpose,curves,raise}
+return {rates,worth,percent,advise,mutate,compare,choices,climb,beam,purpose,curves,raise}
 }
 if(typeof module!=='undefined')module.exports=boundAdvise

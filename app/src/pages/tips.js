@@ -20,7 +20,7 @@ const tips={
  clear:['Clear','Takes off every enchant. Saved builds stay.'],save:['Save build','Keeps a copy of this pickaxe at the bottom of the page.'],
  filter:['Filter','Show only recorded, blank, unowned or unlocked enchants.'],commit:['Save prices','Adds these prices to your history with the time the screenshot was read.'],
  pick:['Block','Choose which block the chart shows.'],export:['Export CSV','Downloads every saved price with its time.'],upGoal:['What this build is for','The upgrades are worked out for this goal. BoundCore remembers it for this build.'],upShards:['Your shards','What you have right now. The mod fills it in, or type it yourself. You can write 120k.'],
- mutShards:['Mutated Shards','What you have right now. They only come from the Mutation Mine.'],mutateGoal:['I want more','The same choice as on Next Move.'],mutateAdd:['Add','For an enchant you have already mutated.'],
+ mutShards:['Mutated Shards','What you have right now. They only come from the Mutation Mine.'],mutateGoal:['I want more','The same choice as on Next Move. It counts for the whole page.'],compareWho:['Enchant','Any of the 61, also ones you don’t own yet.'],mutateAdd:['Add','For an enchant you have already mutated.'],
  quickPrices:['Update market','Read the price board from a screenshot. Prices are out of date after an hour, and builds then use each block’s usual price. Ctrl+V works on every page, also for your /xpinfo text.'],
  quickStats:['Update stats','Reads your prestige, rank and skill levels from a screenshot of /xpinfo. Ctrl+V works on every page.'],
  wikiLevel:['Level','See this enchant at any level. Your saved level does not change.'],wikiSlide:['Level','See this enchant at any level. Your saved level does not change.'],

@@ -1,6 +1,7 @@
 // Home, Tutorial and the setup line that every planning page shares.
 const ago=t=>{const m=Math.round((Date.now()-t)/6e4);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+(Math.round(m/1440)===1?' day ago':' days ago')}
 function setupBar(){
+ planNotes()
  const key=mineKey(),last=lastBoard(),dump=freshPart(),lasting=['next','mutations'].includes(current),prices=state.midpoints||!last?'Wiki prices':lasting?'Usual prices':!priceOld(last.time)?'Prices '+ago(last.time):dump&&!priceOld(dump.time)?'Mine prices '+ago(dump.time):'Usual prices'
  $('setupBar').innerHTML='<button id="openSetup" data-tip="Your prestige, rank, weight limit, mine and Turbo upgrade. Every result in the app uses these. Saved prices count for an hour, then builds use each block’s usual price. Next Move, Next upgrades and Mutations always use the usual price, because levels are for good." data-tiphead="Your setup"><span>P'+state.prestige+' '+state.rank+'</span><span>'+state.cap+' weight</span><span>'+picture('mines/'+key.toLowerCase())+mineData[key][0]+'</span><span>'+prices+'</span><b>Change</b></button>'
 }

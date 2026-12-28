@@ -113,6 +113,7 @@ const labour={
  curves:(P,{q,only})=>P.curves(q,only),
  raise:(P,q,say)=>P.raise(q,(text,part)=>say({text,part})),
  mutate:(P,q,say)=>P.mutate(q,(text,part)=>say({text,part})),
+ compare:(P,q)=>P.compare(q),
  parts:(P,{set,ids})=>({all:P.report(set,ids,60000),without:Object.fromEntries(ids.map(id=>[id,P.report(set,ids.filter(o=>o!==id),60000)]))})
 }
 const crew={}
