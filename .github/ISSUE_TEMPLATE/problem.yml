@@ -14,7 +14,7 @@ body:
     attributes:
       label: Your BoundCore version
       description: It is on the button at the bottom right.
-      placeholder: "1.42"
+      placeholder: "1.44"
     validations:
       required: true
   - type: dropdown

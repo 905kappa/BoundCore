@@ -5,7 +5,9 @@ function socketStats(n,a){
  const l=lv(n),oc=a.includes('Overclock')&&!tag(n,'Support')?mutValue('Overclock',lv('Overclock'),1):0
  return get(n).stats.filter(s=>!/^(Proc|Store) Chance per/.test(s.name)&&s.fixed==null).slice(0,2).map(s=>'<span>'+esc(s.name.replace(/ \(.*\)/,''))+' <b>'+shownStat(s,l+oc)+'</b></span>').join('')
 }
-function render(){
+// `live`: the change came from the game, so what is on the page stays until the new numbers are there.
+function render(live=false){
+ drew('builder')
  const a=state.build,used=weight(a)
  $('table').innerHTML=a.length?a.map((n,i)=>{
   const pinned=state.pins.includes(n),p=chance(n,a)
@@ -19,7 +21,7 @@ function render(){
  +a.flatMap(n=>wikiEnchant(n).clashes.filter(c=>a.includes(nameOf(c.id))).map(c=>'<div class="entry"><b>'+n+' and '+nameOf(c.id)+'</b><p class="warn">'+esc(c.why)+'</p></div>')).join('')
  $('saves').innerHTML='<h2>Saved builds</h2><p class="hint">Loading one uses your current enchant levels.</p>'+state.saves.map((s,i)=>'<div class="entry saved"><div><b>'+esc(s.goal||'Build')+' · P'+esc(s.prestige)+' '+esc(s.rank)+'</b><p>'+s.build.map(n=>esc(n)+' '+(s.lv[n]||s.level)).join(' · ')+'</p></div><button data-load="'+i+'">Load</button><button class="quiet" data-del="'+i+'">Delete</button></div>').join('')+(state.saves.length?'':'<p>Nothing saved yet.</p>')
  persist();setupBar()
- if(!$('builder').hidden){upgrades();gives();duelView()}
+ if(!$('builder').hidden){upgrades(live);const done=gives();duelView();return done}
 }
 let givesRun=0
 async function gives(){
@@ -46,7 +48,7 @@ const buildKey=(ids=state.build.map(idOf))=>[...ids].sort().join()
 function rememberGoal(ids,goal){const key=buildKey(ids),{[key]:_,...rest}=state.buildGoals||{};state.buildGoals=Object.fromEntries([...Object.entries(rest).slice(-39),[key,goal]])}
 const moreOf={gems:'more gems per hour',xp:'more rank XP per hour',shards:'more shards per hour',turbo:'faster Turbo bar',kept:'more blocks kept per hour',map:'more map progress per hour',blocks:'more blocks broken per hour',procs:'more procs per hour',balanced:'more gems, shards and XP together'}
 // ── Next upgrades ── The best use of your shards for the build on the pickaxe, and only for that one. Other builds and enchants belong on Next Move.
-const upView={run:0,last:null,timer:0,edit:false}
+const upView={run:0,last:null,timer:0,edit:false,shown:null}
 // When the shard number was last seen: in a dump, or typed by hand.
 function shardSeen(){
  const dump=trackRows().findLast(o=>o.shards!=null)?.time||0,typed=state.shardTime||0
@@ -63,26 +65,31 @@ function upgradeHead(goal){
  :'<span class="purpose" style="--tone:'+g.color+'" data-tiphead="What this build is for" data-tip="'+(said?'You picked this goal with the build.':'Worked out from your enchants: this is the goal where the build comes closest to the best one for your levels.')+' The upgrades below are for this goal.">'+glyph(g.id)+g.name+' build</span><button class="link" data-up="edit" data-goal="'+goal+'">Not right?</button>')+'</div>'+shardLine()
 }
 const upWorkers=()=>Math.max(1,Math.min(3,(navigator.hardwareConcurrency||2)-1))
-function upgrades(){
- const box=$('upgrades'),run=++upView.run;clearTimeout(upView.timer);upView.last=null
+function upgrades(live=false){
+ const box=$('upgrades'),run=++upView.run,quiet=live&&!!upView.shown;clearTimeout(upView.timer);if(!quiet)upView.last=upView.shown=null
  const here=()=>run===upView.run&&current==='builder',ids=state.build.map(idOf).sort();let goal=state.buildGoals?.[buildKey()]
- const draw=body=>{const at=document.activeElement?.id;box.innerHTML=upgradeHead(goal)+body;if(['upGoal','upShards'].includes(at))$(at)?.focus({preventScroll:true})}
- if(!ids.length)return draw('<p>Put a build on your pickaxe first. <button class="link" data-page="sim">Find a build</button></p>')
- if(weight(state.build)>state.cap)return draw('<p class="warn">Your build is over your weight limit, so none of its enchants work. Take something off first.</p>')
+ const draw=body=>{
+  // Not over something you are typing.
+  if(quiet&&busyIn(box)){upView.timer=setTimeout(()=>{if(here())draw(body)},1e3);return}
+  const at=document.activeElement?.id;redraw(box,upgradeHead(goal)+body);if(['upGoal','upShards'].includes(at))$(at)?.focus({preventScroll:true})}
+ if(!ids.length){upView.shown=null;return draw('<p>Put a build on your pickaxe first. <button class="link" data-page="sim">Find a build</button></p>')}
+ if(weight(state.build)>state.cap){upView.shown=null;return draw('<p class="warn">Your build is over your weight limit, so none of its enchants work. Take something off first.</p>')}
  const {set,xpShare,turbo,slots,pool,lv:have}=nextInput(),step=(text,part)=>{if(here()&&$('upStep')){$('upStep').textContent=text+'…';$('upBar').style.width=Math.max(4,100*part)+'%'}}
- draw('<p id="upStep">Working out the best use of your shards…</p><div class="meter"><i id="upBar" style="width:4%"></i></div>')
+ if(!quiet)draw('<p id="upStep">Working out the best use of your shards…</p><div class="meter"><i id="upBar" style="width:4%"></i></div>')
+ upView.going=run
  // Every click on a level asks again, so wait until the clicking stops.
  upView.timer=setTimeout(async()=>{
   try{
-   if(!goal){goal=(await ask('up0','purpose',{set,ids,pool:pool.filter(id=>have[id]>0)})).goal;if(!here())return;draw($('upStep').outerHTML+box.querySelector('.meter').outerHTML)}
+   if(!goal){goal=(await ask('up0','purpose',{set,ids,pool:pool.filter(id=>have[id]>0)})).goal;if(!here())return;if(!quiet)draw($('upStep').outerHTML+box.querySelector('.meter').outerHTML)}
    const q={set,ids,goal,xpShare,turbo,slots,gear:pickNow().gear},open=ids.filter(id=>set.lv[id]<100),lanes=Math.min(upWorkers(),open.length),curves={}
    if(!open.length)return draw('<p>Every enchant on this pickaxe is at level 100. <button class="link" data-page="next">See Next Move</button></p>')
    step('Playing every level in the simulated mine',.1)
    let done=0;await Promise.all(Array.from({length:lanes},async(_,i)=>{for(let k=i;k<open.length;k+=lanes){Object.assign(curves,await ask('up'+i,'curves',{q,only:[open[k]]}));if(!here())return;step('Playing every level in the simulated mine',.1+.5*++done/open.length)}}))
    if(!here())return
-   const r=await ask('up0','raise',{...q,curves:Object.fromEntries(open.map(id=>[id,curves[id]])),shards:+state.shards||0},s=>step(s.text,s.part))
-   if(here())showUpgrade(r,draw)
-  }catch(e){if(here())draw('<p class="warn">That didn’t work. '+esc(e.message.split('\n')[0])+'</p><button data-up="again">Try again</button>')}
+   const at=+state.shards||0,r=await ask('up0','raise',{...q,curves:Object.fromEntries(open.map(id=>[id,curves[id]])),shards:at},s=>step(s.text,s.part))
+   if(here()){upView.shown={r,at,have:+state.shards||0,draw};const by=upView.shown.have-at;showUpgrade(by?{...r,left:r.left+by,save:r.save&&{...r.save,short:Math.max(0,r.save.short-by)}}:r,draw)}
+  }catch(e){if(here()&&!quiet)draw('<p class="warn">That didn’t work. '+esc(e.message.split('\n')[0])+'</p><button data-up="again">Try again</button>')}
+  finally{if(upView.going===run)upView.going=0}
  },500)
 }
 function showUpgrade(r,draw){

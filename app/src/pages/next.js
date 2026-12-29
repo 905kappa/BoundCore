@@ -174,8 +174,10 @@ const incomeLine=()=>{const k=[['gems','gems'],['shards','shards'],['xp','rank X
 // The order and the picks never change by themselves. When a lot has changed since, the page says so and leaves the choice to you.
 // q and r are the question and answer of advise.js, m the answer about mutations (missing until it is worked out). `draft`: you haven't seen it on this page yet, so it may be replaced.
 const planKey='boundCorePlan'
-function readPlan(){try{const p=JSON.parse(localStorage[planKey]||'null');return p?.r?.free&&p.q?.set?p:null}catch{return null}}
-function savePlan(p){try{localStorage[planKey]=JSON.stringify(p);putAway()}catch{}}
+let planHeld=null
+function readPlan(){try{const p=planHeld||JSON.parse(localStorage[planKey]||'null');return p?.r?.free&&p.q?.set?p:null}catch{return null}}
+// With no room left to save, the plan is kept for as long as BoundCore is open.
+function savePlan(p){try{localStorage[planKey]=JSON.stringify(p);planHeld=null;putAway()}catch{planHeld=p}}
 const planLevels=r=>[...r.shards,...(r.save?[r.save]:[])]
 // The answer as it stands today: without what you have bought, with today's shards, gems and measured income.
 function planNow({q,r}){
@@ -283,14 +285,20 @@ async function nextWork(q,job,lanes,on){
  try{localStorage[nextMemo]=JSON.stringify({key:nextKey(q),r})}catch{}
  return r
 }
-function next(){
- const typing=document.activeElement?.closest?.('#nextAsk')?.id&&document.activeElement.id;nextAsk();if(typing&&$(typing))$(typing).focus()
- if(nextView.making)return showWork()
+// `live`: the game changed something while the page is open.
+function next(live=false){
+ drew('next')
+ const at=document.activeElement,inside=at?.closest?.('#nextAsk'),typing=inside&&at.id
+ if(live&&inside){for(const [id,v] of [['myShards',state.shards],['myGems',state.gems]]){const el=$(id);if(el&&el!==at)el.value=el.defaultValue=v?fmt(v):''}}
+ else{const open=live&&$('nextAsk').querySelector('details')?.open;nextAsk();if(open)$('nextAsk').querySelector('details')?.setAttribute('open','');if(typing&&$(typing))$(typing).focus()}
+ if(nextView.making)return live?undefined:showWork()
+ // A plan that couldn't be worked out is only tried again when you say so.
+ if(live&&nextView.failed)return
  const box=$('nextMoves'),q=nextInput()
  if(!q.pool.some(id=>q.lv[id]>0)){nextView.plan=null;box.innerHTML='<div class="card empty"><h2>Enter your enchant levels first</h2><p>The advice is worked out from them.</p><button class="primary" data-page="library">Enter levels</button></div>';return}
  const p=readPlan()
  // A plan from an older version that this one can't show is made again.
- try{if(p&&!(p.draft&&planNews(p).length)){if(p.draft){p.draft=false;savePlan(p)}showNext(p);addMutations(p);return}}catch(e){console.error(e)}
+ try{if(p&&!(p.draft&&planNews(p).length)){if(p.draft){p.draft=false;savePlan(p)}showNext(p);if(!live||nextView.weighing!==p.time)addMutations(p);return}}catch(e){console.error(e)}
  newPlan(true)
 }
 function showWork(){
@@ -300,6 +308,7 @@ function showWork(){
 // The only place that replaces a plan you have seen. It goes on when you leave the page.
 async function newPlan(first=false){
  if(nextView.making)return
+ nextView.failed=false
  const old=first?null:readPlan(),work=nextView.making={text:'Finding your best pickaxe today',part:0},wait=setTimeout(showWork,120)
  const same=(a,b)=>{const way=({r})=>JSON.stringify([r.goal,r.pick,r.build,r.after.build,planLevels(r).map(o=>[o.id,o.to]),r.gems.map(o=>[o.kind,o.id])]);return way(a)===way(b)}
  try{
@@ -307,11 +316,13 @@ async function newPlan(first=false){
   clearTimeout(wait);nextView.making=null
   if(current==='next')next()
   if(old)same(old,p)?say('Checked again: your plan is still the best one.'):say('New plan made.',()=>{savePlan(old);if(current==='next')next()})
- }catch(e){clearTimeout(wait);nextView.making=null;nextView.plan=null;if(current==='next')$('nextMoves').innerHTML='<div class="card empty"><h2>That didn’t work</h2><p>'+esc(e.message.split('\n')[0])+(old?' Your last plan is still saved.':'')+'</p><div class="line"><button data-next="again">Try again</button>'+(old?'<button data-next="keep">Show my last plan</button>':'')+'</div></div>'}
+ }catch(e){clearTimeout(wait);nextView.making=null;nextView.plan=null;nextView.failed=true;if(current==='next')$('nextMoves').innerHTML='<div class="card empty"><h2>That didn’t work</h2><p>'+esc(e.message.split('\n')[0])+(old?' Your last plan is still saved.':'')+'</p><div class="line"><button data-next="again">Try again</button>'+(old?'<button data-next="keep">Show my last plan</button>':'')+'</div></div>'}
 }
 // Mutations are worked out after the rest, so the first advice is on the page sooner.
+// Asking again would start them over, so news from the game leaves a run alone.
 async function addMutations(p){
  if(p.m||!mutationReady())return
+ nextView.weighing=p.time
  let m;try{m=await mutateAnswer(mutateInput(p.q))}catch{m={rows:[]}}
  const now=readPlan();if(now?.time!==p.time||now.m)return
  now.m=m;now.order=placeCards(planCards(planNow(now),m,planGoal(now.r)));savePlan(now);if(current==='next'&&nextView.plan?.time===now.time)showNext(now)

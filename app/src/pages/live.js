@@ -378,7 +378,7 @@ function settleLive(){
  applyDump(d);sync();persist();saveGame();setupBar();checkPrices(true)
  if(shows()===before)return
  // The rows of the Pickaxe Builder go by their place in the build, so they have to follow at once. Not between press and release.
- const draw=()=>{if(current!=='builder')return;if(livePressed)setTimeout(draw,100);else render()};draw()
+ const draw=()=>{if(current!=='builder')return;if(livePressed)setTimeout(draw,100);else keepPlace($('builder'),()=>render(true))};draw()
  if(liveReady&&state.saves.length>saves)say('Your pickaxe changed in the game. The build you had here is under Saved builds.')
 }
 // The hourly numbers take `rest` off the minutes, so it is put on top of the time you mined for this XP.
@@ -497,12 +497,13 @@ function livePage(){
  redraw(box,modOldLine()+status+droppedNote()+now+liveLearned())
 }
 function redrawLive(){
+ shelveRun()
  // Drawing between press and release would lose the click.
  if(livePressed)return
  // The symbol in the menu is green while the mod is connected and red while it isn't.
  const b=document.querySelector('#menu [data-page="live"]'),on=liveOn(),says=on?'Connected to Minecraft.':'Not connected to Minecraft.'
  if(b){b.classList.toggle('linked',on);b.classList.toggle('unlinked',!on);b.setAttribute('aria-label','Live, '+(on?'connected':'not connected'));b.dataset.tip=says+' '+explain.live}
- if(current==='live')livePage();else if(current==='home')home();else if(current==='log'&&!$('log').contains(document.activeElement))logPage()
+ if(current==='live')livePage();else if(current==='home')home();else if(current==='log')logPage();else followGame()
 }
 let livePressed=false
 function initLive(){
@@ -513,6 +514,7 @@ function initLive(){
  document.addEventListener('click',e=>{if(e.target.closest('[data-endlive]')){livePressed=false;document.activeElement?.blur?.();endLive()}const seek=e.target.closest('[data-seek]');if(seek){livePressed=false;document.activeElement?.blur?.();seekLive(seek.dataset.seek==='1')}})
  if(!window.desk?.onLive)return
  try{live=mended(blankLive(),localStorage[liveKey])}catch{}
+ shelveRun()
  desk.onLive(takeLive);desk.liveFrom({file:live.file,pos:live.pos})
  // The end of a session also comes when nothing is written any more.
  setInterval(()=>{if(!liveReady)return;if(liveOn())takePet({t:Date.now(),k:'tick'});const seeks=liveSeeks(live,Date.now());for(const r of liveClose(live,Date.now())){keepLive(r);saveLive()}if(live.run||live.pageRun)redrawLive();live.pageRun=!!live.run||seeks},1e4)

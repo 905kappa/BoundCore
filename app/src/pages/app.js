@@ -59,7 +59,10 @@ const icon=n=>picture('enchants/'+get(n).id)
 const btn=(n,info='')=>'<button class="name" data-info="'+get(n).id+'">'+icon(n)+'<div>'+n+'<span>'+info+'</span></div></button>'
 const settings=['prestige','rank','level','mine','cap','cobalt']
 function sync(){
- for(const k of settings)$(k)[k==='cobalt'?'checked':'value']=state[k]
+ // The mod calls this every second while you play. In the open Setup window the field you are in stays yours.
+ const mine=$('setupBox').open&&$('setupBox').contains(document.activeElement)?document.activeElement:null
+ for(const k of settings)if($(k)!==mine)$(k)[k==='cobalt'?'checked':'value']=state[k]
+ if(mine&&mine===$('location'))return
  const special=state.mine==='Millennium'
  $('location').innerHTML=special?'<option>Millennium Mine</option>':'<option value="">My rank’s mine ('+state.rank+')</option>'+Object.keys(mineData).filter(k=>k.length===1&&k<=state.rank).map(k=>'<option value="'+k+'">'+k+' · '+mineData[k][0]+'</option>').join('')
  $('location').disabled=special;if(!special)$('location').value=state.mineLetter<=state.rank?state.mineLetter||'':''
@@ -132,6 +135,7 @@ function show(id,path='',again=false){
  if(id==='sim')explore()
  window.scrollTo(0,id==='wiki'?0:moved?scrolls[id]||0:scrollY)
  if(id==='wiki')openWiki(path)
+ drew()
 }
 window.onhashchange=route
 document.onclick=e=>{
@@ -157,4 +161,4 @@ document.onclick=e=>{
 }
 for(const b of document.querySelectorAll('button[data-prices],button[data-stats]'))b.innerHTML=shotLabel(b.dataset.stats!=null?'stats':'market')
 $('logo').innerHTML='<svg viewBox="0 0 11 11" shape-rendering="crispEdges" aria-hidden="true">'+gem+'</svg>'
-initMenu();initSetup();initLibrary();normalizeGear();initExplorer();initWiki();sync();market();initCards();initNext();initUpgrades();initMutations();initAlerts();initProfile();initShare();initDuel();initTrack();initPets();initLog();initProcs();initLive();initExport();initGame();initUpdates();initTour();route();initWelcome();initMove();checkPrices();setInterval(checkPrices,2e4)
+initMenu();initSetup();initLibrary();normalizeGear();initExplorer();initWiki();sync();market();initCards();initNext();initUpgrades();initMutations();initAlerts();initProfile();initShare();initDuel();initTrack();initPets();initLog();initProcs();initLive();initExport();initGame();initUpdates();initTour();route();setInterval(followGame,1e3);initWelcome();initMove();checkPrices();setInterval(checkPrices,2e4)

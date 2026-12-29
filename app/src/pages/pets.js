@@ -17,8 +17,7 @@ function petLine(link){
 const petPick=()=>{const o=petNow();return (state.petOut===undefined||state.petOut&&!o?'<option value="?" selected>Not known yet</option>':'')+'<option value=""'+(state.petOut===null?' selected':'')+'>None</option>'+Object.keys(state.pets||{}).map(petById).filter(Boolean).sort((a,b)=>a.name.localeCompare(b.name)).map(p=>'<option value="'+p.id+'"'+(p.id===o?.id?' selected':'')+'>'+p.name+', level '+ownPet(p.id)+'</option>').join('')}
 function redrawPet(){
  if(current==='home')home()
- // Not while you are typing a level.
- else if(current==='profile'&&!$('profile').contains(document.activeElement))profile()
+ else followGame()
 }
 const petRow=(p,level,most)=>'<label class="petTile'+(level?' on':'')+'" data-tiphead="'+p.name+'" data-tip="'+esc(p.summary+' '+petGives(p,level||most)+'.')+'">'+picture('pets/'+p.id)+'<span>'+p.name+'</span><input type="number" min="0" max="'+most+'" step="1" inputmode="numeric" placeholder="–" data-pet="'+p.id+'" value="'+(level||'')+'" aria-label="'+p.name+' level"></label>'
 function petCard(){

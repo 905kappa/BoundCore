@@ -228,7 +228,7 @@ if(typeof module!=='undefined')module.exports={signShifts,shiftAt,trailOf,rankTr
 // Under its own name in the browser. last is the newest file, sales and bags what you sold and opened, heard since when the game's log is complete, xps when you typed /xpinfo, wait the sessions you haven't answered yet, done the ones you counted. joins is when you joined a server, moves your rank-ups and trips, loose a picture of your procs that goes with the next session.
 // run is your session: {step:'start', since} until its first dump, {step:'on', start} while you mine, {step:'finish', since, start} until its last dump. bag and xp are the steps you ticked yourself, dump the file for this step.
 // Sessions in `wait` without `own` are from before 1.29, when every second dump made one. They keep their place until you answer.
-const logKey='boundCoreLog',blankLog={last:null,run:null,wait:[],done:[],sales:[],bags:[],heard:null,joins:[],xps:[],moves:[],loose:null}
+const logKey='boundCoreLog',blankLog={last:null,run:null,wait:[],done:[],sales:[],bags:[],heard:null,joins:[],xps:[],moves:[],loose:null,aside:null}
 let mineLog={...blankLog}
 function readLog(){
  try{mineLog=mended(blankLog,localStorage[logKey])}catch{}
@@ -377,7 +377,10 @@ function logDump(d){
  }
 }
 // Finished too early: the session runs again from the same start, and the next finish gets a new dump.
-const canGoBack=s=>!!s.own&&!!s.start&&!mineLog.run
+// A session of the mod can't run again: it is already counted block by block, and nothing would ever finish it.
+const canGoBack=s=>!!s.own&&!!s.start&&!s.live&&!live.join&&!mineLog.run
+// With the mod the page has no buttons for a session you started by hand, so one that is still open would say "on" for good. It is put aside, not counted.
+function shelveRun(){if(!live.join||!mineLog.run)return;mineLog.aside=mineLog.run;mineLog.run=null;saveLog()}
 function goBack(s){
  const {wait,loose}=mineLog,run={step:'on',start:{...s.start,undone:s.start.undone||s.id}}
  if(s.panel)mineLog.loose=s.panel

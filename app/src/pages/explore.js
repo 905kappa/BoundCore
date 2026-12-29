@@ -65,21 +65,23 @@ function buildTitle(set,b,goal,best,taken){
  return order.slice(0,3).join(' + ')
 }
 const sameBuild=(ids,names)=>ids.length===names.length&&ids.every(id=>names.includes(nameOf(id)))
-async function explore(){
- goalTabs();filterBar()
+// `live`: your levels or prices changed in the game. The builds you are looking at stay until the new ones are ready.
+async function explore(live=false){
+ drew('sim');if(live&&!view.result)live=false
+ if(!live)goalTabs();if(!live||!$('filters').contains(document.activeElement))filterBar()
  const run=++view.run,set=searchSetup(),g=goalOf(view.goal),current=state.build.map(idOf).sort(),fits=planner.weigh(current,set)<=set.cap&&current.length
  const box=$('results')
  if(!set.pool.length&&!set.must.length){box.innerHTML='<div class="card empty"><h2>Nothing to build with yet</h2><p>None of your enchants pass these filters. Enter some levels, or turn off “Only levels I entered”.</p><button class="primary" data-page="library">Enter my levels</button></div>';return}
  if(set.must.length>8||planner.weigh(set.must,set)>set.cap){box.innerHTML='<div class="card empty"><h2>Those must-haves don’t fit</h2><p>They weigh '+planner.weigh(set.must,set)+' and use '+set.must.length+' sockets. Your limit is '+set.cap+' weight and 8 sockets.</p></div>';return}
- view.result=null
- const wait=setTimeout(()=>{if(run===view.run)box.innerHTML='<div class="card working" style="--tone:'+g.color+'"><h2>Simulating builds for '+g.name.toLowerCase()+'</h2><p id="progress">Trying enchant combinations…</p><div class="meter"><i id="progressBar" style="width:4%"></i></div></div>'},120)
+ const seen=live&&view.result.builds[view.pick]?.ids.join();if(!live)view.result=null
+ const wait=live?0:setTimeout(()=>{if(run===view.run)box.innerHTML='<div class="card working" style="--tone:'+g.color+'"><h2>Simulating builds for '+g.name.toLowerCase()+'</h2><p id="progress">Trying enchant combinations…</p><div class="meter"><i id="progressBar" style="width:4%"></i></div></div>'},120)
  try{
   const r=await ask('search','search',{set,goal:view.goal,current:fits?current:[]},s=>{if(run!==view.run||!$('progress'))return;$('progress').textContent='Playing build '+s.done+' in the simulated mine…';$('progressBar').style.width=Math.min(100,100*s.done/s.all)+'%'})
   clearTimeout(wait);if(run!==view.run)return
-  view.result={...r,set,goal:view.goal};view.pick=0
+  view.result={...r,set,goal:view.goal};view.pick=live?Math.max(0,r.builds.findIndex(b=>b.ids.join()===seen)):0
   const taken=new Set;r.builds.forEach(b=>b.title=buildTitle(set,b,view.goal,r.best,taken))
-  showResults()
- }catch(e){clearTimeout(wait);if(run!==view.run)return;box.innerHTML='<div class="card empty"><h2>The simulation stopped</h2><p>'+esc(e.message.split('\n')[0])+'</p><button data-again>Try again</button></div>'}
+  live?keepPlace(box,showResults):showResults()
+ }catch(e){clearTimeout(wait);if(run!==view.run||live)return;box.innerHTML='<div class="card empty"><h2>The simulation stopped</h2><p>'+esc(e.message.split('\n')[0])+'</p><button data-again>Try again</button></div>'}
 }
 function levelBar(){
  const m=view.max&&view.result.max,g=goalOf(view.goal);let text='What these builds give you today, with your own levels.'
@@ -114,7 +116,7 @@ function showResults(){
  box.innerHTML=levelBar()+'<div class="explorer" style="--tone:'+g.color+'"><div class="ranking"><div class="line"><h2>'+(view.max?'At max level':'Best builds')+'</h2><button class="link" id="compareToggle" aria-pressed="'+view.compare+'">'+(view.compare?'Back to details':'Compare side by side')+'</button></div>'
  +builds.map((b,i)=>(b.extra?'<p class="extraBuild">Best at max level, but not today</p>':'')+'<button class="build" data-pick="'+i+'" aria-pressed="'+(i===view.pick&&!view.compare)+'"><span class="place">'+(b.extra?'★':i+1)+'</span><span class="what"><b>'+b.title+'</b><span class="icons">'+b.ids.map(id=>icon(enchantName(id))).join('')+'</span>'+kitLine(b,builds[0])+'</span><span class="score"><b>'+amount(b.s,g)+'</b><small>'+(before?'now '+amount(b.was,g):b.cost+' weight')+'</small></span>'+sideStats(b.v,g.id)+'<i style="width:'+Math.max(2,100*b.s/top)+'%"></i></button>').join('')
  +'<p class="note" data-tip="The fast estimate sifts all combinations. The best ones are then mined for 9,000 to 36,000 hits each in a simulated pit of 131,000 blocks. Treat builds within about 2% of each other as a tie. When it is that close, the build that does more for gems, Turbo, shards and XP comes first." data-tiphead="How builds are found">Checked '+fmt(tested)+' combinations and simulated the best '+simulated+'.</p></div><div id="detail"></div></div>'
- view.compare?compareBuilds():showDetail()
+ return view.compare?compareBuilds():showDetail()
 }
 const roleOf=id=>gameData().enchants[id]
 function reasons(b,set){
@@ -253,8 +255,8 @@ function initExplorer(){
   else if(b.id==='apply'){
    const before=state.build.slice(),capBefore=state.cap,pins=state.pins.slice()
    state.build=view.result.builds[view.pick].ids.map(nameOf);rememberGoal(view.result.builds[view.pick].ids,view.goal);state.cap=view.result.set.cap;view.cap=null;state.pins=state.pins.filter(n=>state.build.includes(n))
-   persist();sync();setupBar();filterBar();showDetail()
-   say('Build is on your pickaxe.',()=>{state.build=before;state.cap=capBefore;state.pins=pins;persist();sync();setupBar();if(!$('sim').hidden){filterBar();showDetail()}else render()})
+   persist();sync();setupBar();filterBar();showDetail();drew('sim')
+   say('Build is on your pickaxe.',()=>{state.build=before;state.cap=capBefore;state.pins=pins;persist();sync();setupBar();if(!$('sim').hidden){filterBar();showDetail();drew('sim')}else render()})
   }
  }
 }

@@ -52,7 +52,7 @@ function checkPrices(quiet=false){
  const moved=!quiet&&priceState&&priceState!==(now||'wiki');if(moved){
   // Not while you are typing or have a window open. The next check tries again.
   if(document.querySelector('dialog[open]')||document.activeElement?.matches?.('input,select'))return
-  setupBar();if(current==='market')marketView();else if(['home','next','sim','builder','profile','mutations'].includes(current))refresh()
+  setupBar();if(current==='market')marketView();else if(['home','next','builder','profile'].includes(current))refresh()
  }
  priceState=now||'wiki'
 }

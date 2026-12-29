@@ -3,6 +3,15 @@
 // text is the summary, added is the list you see after a click, and go is the page to look at (id and button text).
 const phase='Beta 2'
 const updates=[
+ {version:'1.44',date:'29 December 2026',title:'Mining log no longer stuck on “on”',text:'With the mod, the menu could say “on” next to the Mining log although no session was running, with no way to end it.',
+  added:['A session that is still open from before is put away by itself. Your saved sessions stay as they are.',
+   'Sessions the mod recorded no longer offer “Go back”. It took the session out of your log and left that “on” behind.'],go:['log','Open the Mining log']},
+ {version:'1.43',date:'29 December 2026',title:'Pages update by themselves',text:'With the mod, the page you have open now follows the game. You no longer have to switch pages to see new levels, shards or gems.',
+  added:['Next Move, Enchants, Pickaxe Builder, Build Explorer, Mutations, Market, Profile and the wiki show what changed while they are open.',
+   'Next Move ticks off a level as soon as you buy it and counts down what is still missing. The first plan now appears by itself once your levels are in. After that it only changes when you press “Make a new plan”.',
+   'What you are typing, your place on the page and open lists stay as they are.',
+   'Next upgrades in Pickaxe Builder follows your shards with every find.',
+   'Pages that play the simulation wait until you stop buying, then show the new numbers. The old ones stay until then.'],go:['next','Open Next Move']},
  {version:'1.42',date:'29 December 2026',title:'A big check for mistakes',text:'The whole app was checked against recorded mining sessions, and what was wrong is fixed. Sessions you already saved are repaired by themselves.',
   added:['Enchants with bonus levels, such as “Archaeologist 36 (+2)”, are no longer missing from your sessions.',
    'Rank XP per hour shows up far more often: BoundCore now also works it out from your rank-ups. When it still can’t, it says why.',

@@ -76,8 +76,9 @@ function mutationRow(o){
  const id=o.id,ready=readyRow(o),mark=o.kind==='choose'?'<span class="trust sure">Slot open</span>':ready?'<span class="trust sure">Can be mutated</span>':o.opens>+state.prestige?'<span class="trust close">From Prestige '+o.opens+'</span>':'<span class="trust close">Level '+o.level+' now</span>'
  return '<tr><th scope="row"><button class="name" data-info="'+id+'">'+icon(enchantName(id))+'<div>'+enchantName(id)+'</div></button></th><td class="gain">'+gainText(o)+'</td><td class="effect">'+effectText(id,o.on)+'</td><td>'+(o.kind==='choose'?'Free':shortAmount(totalOf(o)))+'</td><td>'+(o.kind==='choose'?'None':fmt(o.blocks))+'</td><td>'+(o.kind==='choose'?'At once':o.even>=100?'Only at 100':'From level '+o.even)+'</td><td>'+mark+'</td></tr>'
 }
-function mutations(){
- const box=$('mutations'),g=nextGoal(),row=slotRows[0],mine=data.filter(x=>slotsOf(x.id)||+state.lv[x.name]===100||mutateView.add===x.id).map(x=>x.id),step=(n,t,p)=>'<li><span class="place">'+n+'</span><div><b>'+t+'</b><p>'+p+'</p></div></li>'
+function mutations(live=false){
+ drew('mutations')
+ const box=$('mutations'),listed=live&&$('mutateList')?.innerHTML,opened=live?[...box.querySelectorAll('[data-free][open]')].map(d=>d.dataset.free):[],g=nextGoal(),row=slotRows[0],mine=data.filter(x=>slotsOf(x.id)||+state.lv[x.name]===100||mutateView.add===x.id).map(x=>x.id),step=(n,t,p)=>'<li><span class="place">'+n+'</span><div><b>'+t+'</b><p>'+p+'</p></div></li>'
  const rest=data.filter(x=>allowed(x)&&!mine.includes(x.id)).map(x=>x.name).sort()
  const how='<div class="card explain"><h2>How mutations work</h2><p class="lead">You trade an enchant’s levels for a permanent upgrade. It goes from level 100 back to 1, and you pick a mutation that makes it better than before once it is back up.</p><ol>'
  +step(1,'Reach level 100','Only an enchant at level 100 can be mutated.')
@@ -91,7 +92,10 @@ function mutations(){
  +'<div class="line head gap"><h2>Which ones are worth it for you</h2></div><div class="card" id="mutateList"><p class="quietNote" id="mutateStep">Comparing every mutation…</p></div>'
  +(mutationReady()?'<div class="line head gap"><h2>Your mutations</h2><label class="inline">Mutated Shards <input id="mutShards" inputmode="decimal" autocomplete="off" placeholder="0" value="'+(state.mutShards?fmt(state.mutShards):'')+'"></label></div>'+(mine.length?'':'<p class="hint">Enchants show up here once you set them to level 100. If you have already mutated one, add it.</p>')+mine.map(id=>mutationEditor(id,id===mine.find(o=>slotsOf(o)&&roomFor(o)>usedSlots(o)))).join('')+'<select id="mutateAdd" aria-label="Add an enchant you mutated"><option value="">Add an enchant you mutated…</option>'+rest.map(n=>'<option value="'+idOf(n)+'">'+n+'</option>').join('')+'</select>':'')
  +'<div class="card"><h2>Good to know</h2><dl class="read cols"><div><dt>Mutate two close together</dt><dd>The same hand-mined blocks count for every mutated enchant on your pickaxe.</dd></div><div><dt>Choices are final</dt><dd>A Mutation Scraper (500 MineBucks at Ol’dur) removes all mutations from one enchant. Its slots stay open.</dd></div><div><dt>Copies stay plain</dt><dd>Extra casts from Cascade and Rewind ignore mutations.</dd></div><div><dt>What is a guess</dt><dd>How many Mutated Shards a visit brings is not published, so their gem cost is left out. Where the wiki leaves a value open, such as how much crumbles, the gain is shown as a range that covers the possibilities.</dd></div></dl></div>'+how
- showCompare()
+ // The old list stays until the new one is worked out.
+ if(listed)$('mutateList').innerHTML=listed
+ for(const id of opened)box.querySelector('[data-free="'+id+'"]')?.setAttribute('open','')
+ return showCompare()
 }
 // The table you asked for comes first, then your own free slots, then the list.
 async function showCompare(){
