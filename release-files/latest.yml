@@ -1,0 +1,8 @@
+version: 1.42.0
+files:
+  - url: BoundCore-Setup.exe
+    sha512: 0VTYl7xZMgctJHvvAbQL8325gGsQrQy5+sAv3LJY653TK5crL4X/jjxtnW9i7IZgvtxcwebiIwU2oMAj4HI01g==
+    size: 116822483
+path: BoundCore-Setup.exe
+sha512: 0VTYl7xZMgctJHvvAbQL8325gGsQrQy5+sAv3LJY653TK5crL4X/jjxtnW9i7IZgvtxcwebiIwU2oMAj4HI01g==
+releaseDate: '2026-12-29T02:27:52.227Z'
