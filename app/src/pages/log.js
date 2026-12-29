@@ -22,17 +22,28 @@ const paysDirect=['Refine','Speculator','High Roller','Collector','Analyzer','Al
 // ── Where you mined ──
 const rankUp=(r,n=1)=>String.fromCharCode(Math.min(90,r.charCodeAt(0)+n))
 // The game writes a mine as one of its own signs, and those can change with its resource pack. Your rank-ups give them away: the sign in each belongs to the rank you had plus one.
-// `anchors` are moments your rank was known for sure. Null when they disagree.
-function signShift(moves,anchors){
- const votes={}
+// `anchors` are moments your rank was known for sure. An update of the game can move all signs, so every rank-up only speaks for its own time: gives {time, by} for each.
+function signShifts(moves,anchors){
+ const votes=new Map()
  for(const a of anchors){
-  let rank=a.rank;for(const m of moves){
+  const next=anchors.find(o=>o.time>a.time),own=[];let rank=a.rank,over=false
+  for(const m of moves){
    if(m.time<=a.time)continue
-   if(m.kind==='prestige'||anchors.some(o=>o.time>a.time&&o.time<m.time))break
-   if(m.kind==='rank'){rank=rankUp(rank);const by=m.to.codePointAt(0)-rank.charCodeAt(0);votes[by]=(votes[by]||0)+1}
+   if(next&&next.time<m.time)break
+   if(m.kind==='prestige'){over=true;break}
+   if(m.kind==='rank'){rank=rankUp(rank);own.push([m.time,m.to.codePointAt(0)-rank.charCodeAt(0)])}
   }
+  // They have to lead to the rank you had at the next moment. Otherwise one is missing.
+  if(!next||over||rank===next.rank)for(const [t,by] of own)votes.set(t,by)
  }
- const all=Object.entries(votes).sort((a,b)=>b[1]-a[1]);return all.length&&all[0][1]>2*(all[1]?.[1]||0)?+all[0][0]:null
+ const all=[...votes].map(([time,by])=>({time,by})).sort((a,b)=>a.time-b.time)
+ // One that both of its neighbours contradict comes from a rank that was read wrong.
+ return all.filter((v,i)=>!(i&&i<all.length-1&&all[i-1].by===all[i+1].by&&v.by!==all[i-1].by))
+}
+// The shift at one moment: the one of the rank-ups around it. Where those differ, only one within the hour counts. Null when nothing tells.
+function shiftAt(votes,time){
+ const a=votes.findLast(v=>v.time<=time),b=votes.find(v=>v.time>time);if(!a||!b||a.by===b.by)return (a||b)?.by??null
+ const near=time-a.time<=b.time-time?a:b;return Math.abs(near.time-time)<=36e5?near.by:null
 }
 // Your way through the mines as stretches {mine, rank, from, to, xp}, from your rank-ups and trips in the game's log. A mine is null while you were in town.
 // `place` turns the name of a trip into a mine, '' for somewhere else and undefined when it can't be told. `ends` gives the total XP at the end of each rank of a prestige.
@@ -44,7 +55,7 @@ function trailOf(a,b,moves,place,ends){
   if(m.kind==='rank'){if(rank==='Z')return null;rank=rankUp(rank);close(m.time,{mine:open.mine,sure:false})}
   else if(m.kind==='prestige'){prestige++;rank='A';if(prestige!==m.to)return null;close(m.time,{mine:null,sure:true})}
   else{
-   const to=place(m.to);if(to===undefined)return null
+   const to=place(m.to,m.time);if(to===undefined||/^[A-Z]$/.test(to)&&to>rank)return null
    if(m.kind==='go')close(m.time,{mine:to||null,sure:true})
    // Going up shows where you are, also when you got there without a line.
    else if(to&&open.mine!==to){open.mine=to;open.sure=true}
@@ -212,7 +223,7 @@ function doubtsAbout(s,done){
  if(!usable(s,'gems')&&!usable(s,'xp'))out.push({k:'none',way:'none',text:'There is no gem or XP gain to check it with.'})
  return out
 }
-if(typeof module!=='undefined')module.exports={signShift,trailOf,rankTrail,trailMines,liftOf,receiptParts,otherSeller,wanted,saleBlocks,runSteps,forgotSale,mapped,handMined,findRate,findRules,between,pooled,rates,clearlyMore,doubtsAbout,logRules,shownStep}
+if(typeof module!=='undefined')module.exports={signShifts,shiftAt,trailOf,rankTrail,trailMines,liftOf,receiptParts,otherSeller,wanted,saleBlocks,runSteps,forgotSale,mapped,handMined,findRate,findRules,between,pooled,rates,clearlyMore,doubtsAbout,logRules,shownStep}
 // ── Keeping it ───────────────────────────────────────────────────
 // Under its own name in the browser. last is the newest file, sales and bags what you sold and opened, heard since when the game's log is complete, xps when you typed /xpinfo, wait the sessions you haven't answered yet, done the ones you counted. joins is when you joined a server, moves your rank-ups and trips, loose a picture of your procs that goes with the next session.
 // run is your session: {step:'start', since} until its first dump, {step:'on', start} while you mine, {step:'finish', since, start} until its last dump. bag and xp are the steps you ticked yourself, dump the file for this step.
@@ -220,7 +231,7 @@ if(typeof module!=='undefined')module.exports={signShift,trailOf,rankTrail,trail
 const logKey='boundCoreLog',blankLog={last:null,run:null,wait:[],done:[],sales:[],bags:[],heard:null,joins:[],xps:[],moves:[],loose:null}
 let mineLog={...blankLog}
 function readLog(){
- try{mineLog={...blankLog,...JSON.parse(localStorage[logKey]||'{}')}}catch{}
+ try{mineLog=mended(blankLog,localStorage[logKey])}catch{}
  // Before 1.35 every hit with Crystal Extractor counted as a proc of it. Those counts say nothing, so they go.
  if(!mineLog.extractor){for(const s of [...mineLog.wait,...mineLog.done])if(s.panel?.live)s.panel.rows=s.panel.rows.filter(r=>r[0]!=='Crystal Extractor');mineLog.extractor=true}
  // Until 1.33 the Rogue Banker was listed with +150%.
@@ -269,19 +280,31 @@ function trailEnds(s){
   {time:s.id,rank:s.ranks[1],prestige:s.prestige,mine:many?s.mines.at(-1):null,xp:xp&&{time:s.id,total:read.total}}]
 }
 // Nothing else in a session changes here. A mine you picked yourself stays, and null means it was tried and there is nothing to add.
+const signVotes=()=>signShifts(mineLog.moves,[...statLog(),...[...mineLog.wait,...mineLog.done].flatMap(s=>[{time:s.from,rank:s.ranks[0]},{time:s.id,rank:s.ranks[1]}])].sort((a,b)=>a.time-b.time))
 function setTrails(){
- const h=mineLog.heard,todo=[...mineLog.wait,...mineLog.done].filter(s=>s.trail===undefined);if(!h||!todo.length)return false
+ const h=mineLog.heard,todo=[...mineLog.wait,...mineLog.done].filter(s=>s.trail===undefined&&(h||s.live));if(!todo.length)return false
  let any=false
- const shift=signShift(mineLog.moves,[...statLog(),...[...mineLog.wait,...mineLog.done].flatMap(s=>[{time:s.from,rank:s.ranks[0]},{time:s.id,rank:s.ranks[1]}])].sort((a,b)=>a.time-b.time))
+ const votes=signVotes()
  for(const s of todo){
-  const [a,b]=trailEnds(s),covered=h.from<=s.from&&h.to>=s.id;if(!covered&&h.from<=s.from)continue
-  const ends=rankEnds[a.prestige],trail=covered&&trailOf(a,b,mineLog.moves,n=>placeOf(n,shift),ends)||rankTrail(a,b,ends),mines=trailMines(trail).map(t=>t.mine)
+  // The mod writes down every rank-up and trip itself, so its sessions don't need the game's log.
+  const [a,b]=trailEnds(s),covered=!!s.live||h.from<=s.from&&h.to>=s.id;if(!covered&&h.from<=s.from)continue
+  const ends=rankEnds[a.prestige],trail=covered&&trailOf(a,b,mineLog.moves,(n,t)=>placeOf(n,shiftAt(votes,t)),ends)||rankTrail(a,b,ends),mines=trailMines(trail).map(t=>t.mine)
   // Counted sessions from before this version may hold a mine picked by hand.
   s.trail=mines.length&&(s.pickMine||s.start||s.mines.every(m=>mines.includes(m)))?trail:null
   if(s.trail)s.mines=mines
   any=true
  }
  if(any)saveLog();return any
+}
+// Before 1.42 one shift was used for all of your history, so after an update of the game your mines were one letter off.
+function mendTrails(){
+ const votes=signVotes();if(!votes.length)return
+ for(const s of [...mineLog.wait,...mineLog.done]){
+  // The mod's sessions had none at all when the game's log was missing.
+  if(s.pickMine||!s.live&&!s.trail?.some(o=>o.to))continue
+  const [a,b]=trailEnds(s.start?s:{...s,mines:[]}),trail=trailOf(a,b,mineLog.moves,(n,t)=>placeOf(n,shiftAt(votes,t)),rankEnds[a.prestige]),mines=trailMines(trail).map(t=>t.mine)
+  if(mines.length&&(!s.trail||mines.join()!==s.mines.join())){s.trail=trail;s.mines=mines}
+ }
 }
 // The bonus of one sale on top of the plain price and your store rank. The receipt is exact. A sale the file no longer listed is taken like the nearest one in the session, with the seller you picked.
 // Small receipts are too rounded for `saleBonus`. There `otherSeller` finds your pet from the nearest one.
@@ -305,9 +328,11 @@ const liftWords=s=>s.lift?(s.lift.from.length?listText(s.lift.from):'your sell b
 const mineTitle=id=>(id.length===1?id+' · ':'')+mineById(id).name
 // One mine by its full name, several by their letters.
 const mineList=ids=>ids.length<2?ids.map(mineTitle).join(''):(ids.every(i=>i.length===1)?'Mines ':'')+listText(ids.map(i=>i.length===1?i:mineById(i).name))
+// Nobody gets into a mine above their rank, so its sign was read from somewhere else.
+const signMine=d=>{const m=d.sign?.length&&mineOfSign(d.sign),id=m?mineId(m):null;return id?.length===1&&id>d.hud.rank?null:id}
 function snapshot(d){
  const pick=d.pick,p=pick&&pickTable.find(p=>p.id===pick.id)
- return {time:d.time,prestige:d.hud.prestige,rank:d.hud.rank,gems:d.hud.gems,shards:d.hud.shards,xp:d.xp&&{time:d.xp.time,total:d.xp.total,left:d.xp.left},mine:d.sign?.length?mineOfSign(d.sign)&&mineId(mineOfSign(d.sign)):null,
+ return {time:d.time,prestige:d.hud.prestige,rank:d.hud.rank,gems:d.hud.gems,shards:d.hud.shards,xp:d.xp&&{time:d.xp.time,total:d.xp.total,left:d.xp.left},mine:signMine(d),
   lv:pick?pick.levels:Object.fromEntries(state.build.map(n=>[n,lv(n)])),pick:p?p.id:pickNow().id,cobalt:!!(p||pickNow()).cobalt,mut:activeMut(),turbo:state.turboTier??null,maps:d.maps}
 }
 // Two files as a session. `start` stays with it until you answer, so you can go back to it. `slip` is how long ago you finished it the first time.

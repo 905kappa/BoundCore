@@ -37,24 +37,38 @@ public final class LiveFile {
         queue.offer(line);
     }
 
+    private Writer open() throws IOException {
+        Files.createDirectories(file.getParent());
+        return Files.newBufferedWriter(file, StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+    }
+
     private void run() {
         try {
-            Files.createDirectories(file.getParent());
             List<String> batch = new ArrayList<>();
-            while (!end || !queue.isEmpty()) {
-                String first = queue.poll(500, TimeUnit.MILLISECONDS);
-                if (first == null) continue;
-                batch.add(first);
-                queue.drainTo(batch);
+            boolean told = false;
+            while (!end || !queue.isEmpty() || !batch.isEmpty()) {
+                if (batch.isEmpty()) {
+                    String first = queue.poll(500, TimeUnit.MILLISECONDS);
+                    if (first == null) continue;
+                    batch.add(first);
+                    queue.drainTo(batch);
+                }
                 // Opened for a moment only, so nothing is ever locked while BoundCore reads.
-                try (Writer w = Files.newBufferedWriter(file, StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND)) {
+                try (Writer w = open()) {
                     for (String s : batch) w.append(s).append('\n');
+                } catch (IOException e) {
+                    // Something else, such as a virus scanner, can hold the file for a moment. Then it is tried again, and nothing gets lost.
+                    if (!told) problem.accept("BoundCore Link could not write its file and tries again: " + e);
+                    told = true;
+                    if (end) return;
+                    Thread.sleep(1000);
+                    continue;
                 }
                 batch.clear();
                 Thread.sleep(200);
             }
-        } catch (IOException | InterruptedException e) {
-            problem.accept("BoundCore Link could not write its file: " + e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
         }
     }
 

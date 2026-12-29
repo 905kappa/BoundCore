@@ -173,7 +173,7 @@ function market(){
  if(!values.some(Boolean)||fields.some(el=>!el.validity.valid)){$('feedback').textContent='Enter positive whole prices before saving.';return}
  let time=pending||Date.now()
  state.history.push({time,values})
- try{localStorage.picksmith=JSON.stringify(state)}catch{state.history.pop();$('feedback').textContent='Storage unavailable. Export your history before continuing.';return}
+ try{localStorage.picksmith=JSON.stringify(state);putAway(true)}catch{state.history.pop();$('feedback').textContent='Storage unavailable. Export your history before continuing.';return}
  pending=0;fields.forEach(el=>el.value='');markOdd()
  $('market').classList.remove('review')
  $('feedback').textContent='Saved '+values.filter(Boolean).length+' prices. Every build uses them for the next hour.';setupBar();checkPrices()

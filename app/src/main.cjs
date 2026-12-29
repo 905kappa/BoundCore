@@ -1,5 +1,5 @@
 // The BoundCore window. It shows the pages in the pages folder and watches the file Exiles+ writes for /mbqol dump.
-const {app,BrowserWindow,protocol,net,ipcMain,shell,dialog,clipboard,nativeImage,ClipboardItem}=require('electron')
+const {app,screen,BrowserWindow,protocol,net,ipcMain,shell,dialog,clipboard,nativeImage,ClipboardItem}=require('electron')
 const fs=require('fs'),path=require('path'),{pathToFileURL}=require('url'),{spawn}=require('child_process'),zlib=require('zlib'),{promisify}=require('util')
 const pages=path.join(__dirname,'pages'),dumpName=/mbqol-samples.*\.txt$/i
 protocol.registerSchemesAsPrivileged([{scheme:'app',privileges:{standard:true,secure:true,supportFetchAPI:true}}])
@@ -207,8 +207,17 @@ function readMove(line){
  const t=line.match(tripLine);return t?{kind:t[1].startsWith('Teleported')?'top':'go',to:placeName(t[2])}:null
 }
 let chat={path:'',pos:0,rest:Buffer.alloc(0),last:-1,days:0,from:null}
+// The game with the newest dump and the game with the mod can be two different ones. The log written to last is the one you play with. The other one is only taken once this one has been quiet for ten minutes, so two open games don't take turns.
+async function chatLog(){
+ const at=[];if(file){const dir=path.dirname(file);at.push(/^config$/i.test(path.basename(dir))?path.dirname(dir):dir)}
+ if(liveFolder)at.push(path.join(liveFolder,'..','..'))
+ const logs=[];for(const p of new Set(at.map(d=>path.join(d,'logs','latest.log'))))try{logs.push({p,s:await fs.promises.stat(p)})}catch{}
+ logs.sort((a,b)=>b.s.mtimeMs-a.s.mtimeMs)
+ const now=logs.find(o=>o.p===chat.path);return now&&logs[0].s.mtimeMs-now.s.mtimeMs<6e5?now:logs[0]
+}
 async function readChat(){
- const p=file?path.join(path.dirname(file),'..','logs','latest.log'):liveFolder?path.join(liveFolder,'..','..','logs','latest.log'):'';let s;try{s=await fs.promises.stat(p)}catch{return}
+ const log=await chatLog();if(!log)return
+ const {p,s}=log
  if(p!==chat.path||s.size<chat.pos)chat={path:p,pos:0,rest:Buffer.alloc(0),last:-1,days:0,from:null}
  if(s.size===chat.pos)return
  const found=[],joins=[],xps=[],moves=[],h=await fs.promises.open(p)
@@ -462,8 +471,10 @@ ipcMain.handle('getUpdate',async()=>{
 
 // ── The window ───────────────────────────────────────────────────
 function open(){
- try{settings=JSON.parse(fs.readFileSync(settingsFile(),'utf8'))}catch{}
- const b=settings.bounds||{width:1360,height:900}
+ try{const o=JSON.parse(fs.readFileSync(settingsFile(),'utf8'));if(o&&typeof o==='object'&&!Array.isArray(o))settings=o}catch{}
+ // On a screen that isn't connected any more the window would open where nobody can see it. Then only its size is kept.
+ const own=settings.bounds,sized=own&&['x','y','width','height'].every(k=>Number.isFinite(own[k])),b=sized?{...own}:{width:1360,height:900}
+ if(sized&&!screen.getAllDisplays().some(({workArea:a})=>Math.min(b.x+b.width,a.x+a.width)-Math.max(b.x,a.x)>=100&&b.y+40>a.y&&b.y<a.y+a.height-40)){delete b.x;delete b.y}
  win=new BrowserWindow({...b,minWidth:560,minHeight:480,backgroundColor:'#111416',show:false,autoHideMenuBar:true,icon:path.join(__dirname,'icon.png'),
   webPreferences:{preload:path.join(__dirname,'preload.cjs'),backgroundThrottling:false,spellcheck:false,additionalArguments:['--boundcore-repo='+repo,trial&&'--boundcore-trial',hasZen()&&'--boundcore-zen',about.modPage&&'--boundcore-modpage='+about.modPage,'--boundcore-files='+repo+'/releases/download/v'+about.version+'/'].filter(Boolean),autoplayPolicy:'no-user-gesture-required'}})
  win.removeMenu()

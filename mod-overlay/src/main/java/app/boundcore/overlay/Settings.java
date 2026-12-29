@@ -3,7 +3,6 @@ package app.boundcore.overlay;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -66,7 +65,7 @@ final class Settings {
                 turboMoved(saved);
                 s = GSON.fromJson(saved, Settings.class);
             }
-        } catch (IOException | JsonParseException | IllegalStateException | ClassCastException | UnsupportedOperationException e) {
+        } catch (IOException | RuntimeException e) {
             // A file that can't be read is replaced the next time something is saved.
         }
         if (s == null) s = new Settings();

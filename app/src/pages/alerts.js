@@ -6,7 +6,7 @@ const millennium=WIKI.mines.find(m=>m.id==='millennium_mine'),millenniumOpen=60*
 const blankTimers={eggs:[],opens:0,off:[],told:[],mines:true,sound:true}
 let timers={...blankTimers}
 // Read again before every change, so two open tabs do not undo each other.
-function readTimers(){try{timers={...blankTimers,...JSON.parse(localStorage[timerKey]||'{}')}}catch{}return timers}
+function readTimers(){try{timers=mended(blankTimers,localStorage[timerKey])}catch{}return timers}
 function changeTimers(change){
  readTimers();change(timers);timers.off=timers.off.slice(-80);timers.told=timers.told.slice(-80)
  try{localStorage[timerKey]=JSON.stringify(timers)}catch{if(!saveWarned){saveWarned=true;say('Local saving unavailable. Keep this tab open.')}}

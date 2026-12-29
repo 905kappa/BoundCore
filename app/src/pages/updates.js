@@ -3,6 +3,18 @@
 // text is the summary, added is the list you see after a click, and go is the page to look at (id and button text).
 const phase='Beta 2'
 const updates=[
+ {version:'1.42',date:'29 December 2026',title:'A big check for mistakes',text:'The whole app was checked against recorded mining sessions, and what was wrong is fixed. Sessions you already saved are repaired by themselves.',
+  added:['Enchants with bonus levels, such as “Archaeologist 36 (+2)”, are no longer missing from your sessions.',
+   'Rank XP per hour shows up far more often: BoundCore now also works it out from your rank-ups. When it still can’t, it says why.',
+   'Sessions show the right mines again after the game’s patch of 28 December.',
+   'Affinity counts only when it goes off, not on every second of its countdown.',
+   'Your prestige no longer jumps to 1 while your XP bar is full.',
+   'An /xpinfo you typed while BoundCore was closed keeps its own time and is added to your XP chart.',
+   'Next Move now names the right Turbo speed, about 18 blocks a second.',
+   'With two game profiles, sales and rank-ups come from the game you are playing, not from an old one.',
+   'Exports no longer hide words of the game, such as Byte’s and Dig Site’s.',
+   'Damaged saved data no longer stops BoundCore from opening, and the window no longer opens on a screen that isn’t connected.',
+   'There is also a new version of the overlay mod, 0.6.3, on the download page. It shows your shards with Archaeologist and counts Affinity right.'],go:['log','Open the Mining log']},
  {version:'1.41',date:'28 December 2026',title:'Compare all 5 mutations',text:'Pick any enchant on the Mutations page and see what each of its five mutations does, which one is better, and why.',
   added:['A table with the real numbers at levels 1, 25, 50, 80 and 100, without a mutation and with each of the five.',
    'What each one earns you at those levels, from the simulated mine with your own enchant levels.',

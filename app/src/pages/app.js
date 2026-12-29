@@ -5,7 +5,19 @@ try{if(typeof savedData!=='undefined'&&savedData&&!localStorage.picksmith)Object
 // Nothing saved at all means somebody new. Decided here, before anything gets saved (welcome.js).
 let freshPlayer=false;try{freshPlayer=!localStorage.picksmith}catch{}
 if(freshPlayer)Object.assign(state,freshStart())
-try{Object.assign(state,JSON.parse(localStorage.picksmith||'{}'))}catch{}
+// What was saved, on top of what a page needs to work. A list or a group that got lost or damaged starts empty, so one bad piece can't keep BoundCore from opening.
+const kindOf=v=>Array.isArray(v)?'list':v&&typeof v==='object'?'group':'value'
+function mended(blank,text){
+ let o;try{o=JSON.parse(text||'{}')}catch{};if(kindOf(o)!=='group')o={}
+ return {...blank,...Object.fromEntries(Object.entries(o).filter(([k,v])=>blank[k]==null||v!=null&&kindOf(v)===kindOf(blank[k])))}
+}
+try{state=mended(state,localStorage.picksmith)}catch{}
+// Lists and groups that aren't there at the start.
+for(const k of ['stats','track','picks'])if(k in state&&kindOf(state[k])!=='list')delete state[k]
+for(const k of ['pets','mut','petOut'])if(k in state&&kindOf(state[k])!=='group'&&state[k]!==null)delete state[k]
+// An enchant the app doesn't know would stop every page.
+for(const k of ['build','pins'])state[k]=state[k].filter(get)
+state.saves=state.saves.filter(s=>Array.isArray(s?.build)).map(s=>s.build.every(get)?s:{...s,build:s.build.filter(get)})
 // Reset the inherited level once, preserving all explicitly recorded levels.
 if(!state.levelOneDefault){state.level=1;state.levelOneDefault=true}
 // Puts what was saved on the disk now. By itself that can take a minute or more while the mod sends data, and a session you deleted came back when the app was cut off before. Only after you did something or a session was saved, because the mod changes numbers every second.

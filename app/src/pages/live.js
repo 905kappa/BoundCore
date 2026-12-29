@@ -43,8 +43,7 @@ function levelsOf(l,names){
  const at=l?l.findIndex(x=>/weight limit/.test(plainText(x))):-1,on={};if(at<0)return on
  for(const x of l.slice(at+1)){
   if(x.includes('→'))break
-  const line=x.replace(/\{\}/g,'').trim(),m=names.includes(line)?[line,line,'I']:line.match(/^(.*[A-Za-z].*?) (\d+|[IVX]+)$/);if(!m)continue
-  on[names.find(n=>n===m[1])||names.filter(n=>m[1].endsWith(' '+n)).sort((a,b)=>b.length-a.length)[0]||m[1]]=gameLevel(m[2])
+  const e=enchantLine(x,names);if(e)on[e.name||e.raw]=e.level
  }
  return on
 }
@@ -55,10 +54,17 @@ function xpStep(s,e){
  if(total)r.xps.push({time:s.xp.time,active:r.active,total:n(total),left:null})
  else if(left&&r.xps.at(-1)?.time===s.xp.time)r.xps.at(-1).left=n(left)
 }
-// XP between the first and the last /xpinfo, and the minutes of mining between them. The one before the session counts when it was close.
-function xpMined(r){
- const x=r.start?.xp,l=[...(x&&x.time<r.from&&r.from-x.time<=6e5?[{...x,active:0}]:[]),...r.xps||[]],a=l[0],b=l.at(-1)
- return l.length>1&&b.left&&b.total>a.total&&b.active-a.active>=liveRules.least*6e4?{gain:b.total-a.total,minutes:(b.active-a.active)/6e4}:null
+// The game ranks you up the moment you have the XP, so every rank-up tells your total too. `ends` gives the total at the end of each rank. Nothing when the rank-ups don't lead from the first rank to the last.
+function xpUps(r,ranks,ends){
+ const [a,b]=ranks.map(c=>c.charCodeAt(0)-65),ups=r.ups||[];return b-a===ups.length?ups.map((u,i)=>({...u,total:ends[a+i],left:1})):[]
+}
+// XP between the first and the last moment your total was known, and the minutes of mining between them: /xpinfo, and with `ups` your rank-ups. The /xpinfo before the session counts when it was close.
+function xpMined(r,ups=[]){
+ const x=r.start?.xp,l=[...(x&&x.time<r.from&&r.from-x.time<=6e5?[{...x,active:0}]:[]),...[...r.xps||[],...ups].sort((a,b)=>a.time-b.time)]
+ // A full bar counts no more XP, so the moments from then on say nothing.
+ while(l.length&&!l.at(-1).left)l.pop()
+ const a=l[0],b=l.at(-1)
+ return l.length>1&&b.total>a.total&&b.active-a.active>=liveRules.least*6e4?{gain:b.total-a.total,minutes:(b.active-a.active)/6e4}:null
 }
 // A session from the mod's files once more, for what an older version of BoundCore didn't count yet.
 function mineAgain(lines,from,to){
@@ -68,7 +74,7 @@ function mineAgain(lines,from,to){
   if(e.t>to+3e5||e.t>to&&e.k==='b'&&sumOf(realBlocks(e.h)))break
   s.seek=from;liveStep(s,e,[],undefined,Infinity);if(s.run)r=s.run
  }
- return r&&{turbo:s.barAt?r.turbo:null,xps:r.xps}
+ return r&&{turbo:s.barAt?r.turbo:null,xps:r.xps,ups:r.ups}
 }
 // Top Up's popup looks the same every time, so two in a row show as one. The bar knows better: whatever neither your blocks nor Recycle filled came from Top Up.
 // `bar` is how many blocks fill it at your Turbo upgrade. Null when there is too little to tell, or when the upgrade in Setup can't be right.
@@ -81,6 +87,8 @@ const popTook=(e,n,most)=>{const m=plainText(e.s).match(/(\d[\d,]*) blocks? (con
 function countPop(s,e,n,most){
  // Specimen Case and Crystal Extractor tell every hit what they pay out. Only storing something is a proc of them.
  if(/^(Specimen Case|Crystal Extractor)$/.test(n)&&!/stored/i.test(plainText(e.s)))return
+ // Affinity says "2x for 12 blocks" once, and then with every block how many are left.
+ if(n==='Affinity'&&/ left$/i.test(plainText(e.s).trim()))return
  s.run.procs[n]=(s.run.procs[n]||0)+1
  const k=popTook(e,n,most)
  if(k){addTo(s.run.took??={},{[n]:k});s.run.sinceTook=(s.run.sinceTook||0)+k}
@@ -96,7 +104,9 @@ function liveStep(s,e,names,most=()=>0,wait){
  if(e.k==='join'){leaveMine(s,s.left?e.t:heard||e.t);s.join={time:e.t,mod:e.mod,mc:e.mc,v:e.v,blocks:e.blocks!==false};s.left=null}
  else if(e.k==='leave'){leaveMine(s,e.t);s.left=e.t}
  else if(e.k==='mine'){if(!e.in)leaveMine(s,e.t);else{s.mine=true;s.entered=e.t;if(s.run){s.run.mark=e.t;s.run.out=null}}}
- else if(e.k==='hud'){if(e.turbo)s.turbo=e.turbo;if(e.m){const [p,rank,g,h]=e.m;s.hud={prestige:+p,rank,gems:amountOf(g),shards:amountOf(h)};s.dirtyDump=true;if(s.run&&e.t-Math.max(s.run.last,lastSale(s.run))<=5e3)s.run.hud=s.hud}}
+ else if(e.k==='hud'){if(e.turbo)s.turbo=e.turbo;if(e.m){const [p,rank,g,h]=e.m;
+  // With all XP for the next prestige collected, the game shows a 1 in that place. A prestige never goes down.
+  const was=s.hud?.rank===rank&&s.hud.prestige>+p?s.hud.prestige:+p;s.hud={prestige:was,rank,gems:amountOf(g),shards:amountOf(h)};s.dirtyDump=true;if(s.run&&e.t-Math.max(s.run.last,lastSale(s.run))<=5e3)s.run.hud=s.hud}}
  else if(e.k==='pick'){
   const was=buildOf(s.run?.pick||s.pick,names),now=buildOf(e.l,names)
   if(s.run&&was&&now){
@@ -118,11 +128,15 @@ function liveStep(s,e,names,most=()=>0,wait){
    if(s.run){s.run.sales.push({time:e.t,items:sale.items,before:runBlocks(s.run)});s.run.since=s.run.sinceTook=0}
    s.dirty=false;s.carry=0;s.sold=e.t
   }else if(bag){s.bags.push(bag);s.dirtyDump=true}
-  else if(e.s==='XP Info')s.xp={time:e.t,lines:[e.s]}
+  else if(e.s==='XP Info'){
+   // Several can come in at once when BoundCore wasn't open. The older ones go into your XP chart too.
+   if(s.xp?.lines.length>2)s.infos=[...(s.infos||[]),s.xp].slice(-60)
+   s.xp={time:e.t,lines:[e.s]}
+  }
   else if(s.xp&&e.t-s.xp.time<3000&&/^(•|Melee|Ranged|Magic|Hunting)/.test(e.s)){s.xp.lines.push(e.s);s.dirtyDump=true}
   else{
    let m
-   if(m=e.s.match(/^You ranked up to (\S{1,2})\.$/))s.moves.push({time:e.t,kind:'rank',to:m[1]})
+   if(m=e.s.match(/^You ranked up to (\S{1,2})\.$/)){s.moves.push({time:e.t,kind:'rank',to:m[1]});if(s.run)(s.run.ups??=[]).push({time:e.t,active:s.run.active})}
    else if(m=e.s.match(/^You reached \S{1,3} Prestige (\d+)\.$/))s.moves.push({time:e.t,kind:'prestige',to:+m[1]})
    else if(m=e.s.match(/^\S (Teleporting to|Flying to|Teleported to the top of) (.+?)\.{3}$/))s.moves.push({time:e.t,kind:m[1].startsWith('Teleported')?'top':'go',to:m[2]==='?'?'':m[2]})
   }
@@ -222,7 +236,7 @@ function petStep(s,e,{out,own,most,pets}){
  // Pets never lose a level, so a lower one than you entered is somebody else's or a typing mistake. That is for you to say.
  return had&&c.level>had?(w.gone=0,w.cand=null,{out:now}):{ask:now}
 }
-if(typeof module!=='undefined'){if(typeof readSale==='undefined')Object.assign(globalThis,require('./game.js'));module.exports={petStep,petRules,liveSeeks,topUps,liveNow,levelsOf,buildOf,liveWaits,mineAgain,xpMined,liveStep,liveClose,liveDump,gemGap,popName,blankLive,sumOf,amountOf,liveRules}}
+if(typeof module!=='undefined'){if(typeof readSale==='undefined')Object.assign(globalThis,require('./game.js'));module.exports={petStep,petRules,liveSeeks,topUps,liveNow,xpUps,levelsOf,buildOf,liveWaits,mineAgain,xpMined,liveStep,liveClose,liveDump,gemGap,popName,blankLive,sumOf,amountOf,liveRules}}
 // ── Keeping it ───────────────────────────────────────────────────
 // boundCoreLive: how far the mod's files were read, the newest of everything, and the session that is running.
 const liveKey='boundCoreLive'
@@ -235,7 +249,7 @@ let liveNew=false
 const liveNames=()=>procNames()
 const liveMost=n=>{const e=WIKI.enchants.find(e=>e.name===n);return e?mostBlocks(e,+lv(n)||1):0}
 function takeLive(d){
- if(d.done){liveFound=d.found;const first=!liveReady;liveReady=true;if(first){settleLive();redrawLive();catchUp().catch(console.error)}desk.liveFrom({file:live.file,pos:live.pos,quiet:true});return}
+ if(d.done){liveFound=d.found;const first=!liveReady;liveReady=true;if(first){settleLive();redrawLive();catchUp().then(mendOld).catch(console.error)}desk.liveFrom({file:live.file,pos:live.pos,quiet:true});return}
  liveFound=true
  // Another file is another start of the game.
  if(d.file!==live.file&&live.join&&!live.left){leaveMine(live,live.last);live.left=live.last}
@@ -268,6 +282,46 @@ async function catchUp(){
  const r=run();if(r){const again=mineAgain(lines,r.from,live.last);if(again?.turbo)r.turbo=again.turbo;if(again)r.xps=again.xps}
  if(found)saveLog();if(found||r){saveLive();redrawLive()}
 }
+// Once, for what versions before 1.42 got wrong in saved sessions. The mod's files hold what really happened. A session whose file is gone only loses the count that says nothing.
+async function mendOld(){
+ if(mineLog.mended>=42)return
+ mendTrails();setTrails()
+ // The pickaxe you wear, with the enchants that were missing on it.
+ if(live.pick&&live.hud){live.dirtyDump=true;settleLive()}
+ const all=()=>[...mineLog.wait,...mineLog.done],known=liveNames()
+ for(const id of all().filter(s=>s.live&&desk.recording&&(!s.xp||s.lv.Overclock||s.panel?.live&&s.panel.rows.some(r=>r[0]==='Affinity'))).map(s=>s.id)){
+  const at=all().find(s=>s.id===id),lines=(await desk.recording(at.from,id)).map(l=>{try{return JSON.parse(l)}catch{}}).filter(Boolean)
+  // Reading takes a moment, and you can answer or delete a session meanwhile.
+  const s=all().find(s=>s.id===id);if(s)mendSession(s,lines,known)
+ }
+ mineLog.mended=42;saveLog();redrawLive();fillWants()
+}
+// The last /xpinfo before a session, unless you mined after it.
+function infoBefore(lines,from){
+ let x=null
+ for(const e of lines){
+  if(e.t>=from)break
+  if(e.k==='b'&&sumOf(realBlocks(e.h)))x=null
+  if(e.k!=='line')continue
+  const total=e.s.match(/^• Total XP: ([\d,.]+)$/),left=e.s.match(/^• XP to next rank: ([\d,.]+)$/)
+  if(total)x={time:e.t,total:chatNumber(total[1]),left:null};else if(left&&x)x.left=chatNumber(left[1])
+ }
+ return x
+}
+function mendSession(s,lines,known){
+ const rows=s.panel?.live&&s.panel.rows,row=rows&&rows.find(r=>r[0]==='Affinity'),inside=lines.filter(e=>e.t>=s.from-2000&&e.t<=s.id)
+ if(row){row[1]=inside.filter(e=>e.k==='pop'&&popName(e.s,known)==='Affinity'&&!/ left$/i.test(e.s.trim())).length;if(!row[1])s.panel.rows=rows.filter(r=>r!==row)}
+ if(!inside.length)return
+ // Enchants with a bonus from Overclock were missing. The right pickaxe is the newest one that has all the others.
+ if(s.lv.Overclock){
+  const has=lv=>Object.keys(s.lv).every(n=>lv[n]),picks=lines.filter(e=>e.k==='pick'&&e.t<=s.id).map(e=>levelsOf(e.l,known)).filter(has),lv=picks.at(-1),more=lv&&Object.keys(lv).filter(n=>!s.lv[n]&&get(n))
+  if(more?.length){s.lv={...s.lv,...Object.fromEntries(more.map(n=>[n,lv[n]]))};if(s.end)s.end.lv={...s.lv};if(s.start)s.start.lv={...Object.fromEntries(more.filter(n=>picks[0][n]).map(n=>[n,picks[0][n]])),...s.start.lv};delete s.want}
+ }
+ if(!s.xp){
+  const r=mineAgain(lines,s.from,s.id);if(r)fairXp(s,{...r,from:s.from,start:{xp:infoBefore(lines,s.from)}})
+  const missing=xpGap(s);if(missing)s.notes.push(missing)
+ }
+}
 // Your prestige can still be on its way to the rest of BoundCore, so the highest level goes by what the mod said last.
 function takePet(e){
  const p=petNow(),r=petStep(live,e,{out:p,own:state.pets||{},most:petLevel(live.hud?.prestige??state.prestige),pets:WIKI.pets});if(!r)return
@@ -287,11 +341,23 @@ function takePet(e){
  }
  if(liveReady)redrawPet()
 }
-const liveParsed=(s=live)=>parseDump(liveDump(s),s.last,dumpKnown())
+// The dump only has the time of day, so the day of an older /xpinfo is put back.
+const liveParsed=(s=live)=>{const d=parseDump(liveDump(s),s.last,dumpKnown());if(d?.xp&&s.xp)d.xp.time=s.xp.time;return d}
 const liveSnap=(time,s)=>({...snapshot({...liveParsed(s),time}),time})
 function readBoard(prices,time){
  const before=lastBoard()?.time||0
  if(prices&&addPrices(prices,time,[],[],true)&&time-before>6e5&&liveReady)say('Market updated from the price board.')
+}
+// Every /xpinfo from before the newest one, as if BoundCore had been open.
+function oldInfos(){
+ const l=live.infos||[];live.infos=[];if(!l.length)return
+ const log=statLog().slice(),had=log.length
+ for(const x of l){
+  const o=liveParsed({...live,xp:x})?.xp,before=o&&log.findLast(s=>s.time<o.time);if(!o||log.some(s=>s.total===o.total&&Math.abs(s.time-o.time)<6e5)||before?.total===o.total)continue
+  const spot=placeXp(o,before?.prestige??+state.prestige,before);if(!spot.sure||before&&spot.prestige<before.prestige||log.some(s=>s.time>o.time&&s.prestige<spot.prestige))continue
+  log.push({time:o.time,prestige:spot.prestige,rank:spot.rank,total:o.total,left:o.left,skills:o.skills});log.sort((a,b)=>a.time-b.time)
+ }
+ if(log.length>had)state.stats=log
 }
 // Hands the newest pickaxe, money, prices and sales to the rest of BoundCore.
 function settleLive(){
@@ -302,6 +368,7 @@ function settleLive(){
  if(board){readBoard(liveParsed({...live,signs:board.l,at:board.at,last:board.t})?.prices,board.t);persist()}
  if(!live.dirtyDump||!live.hud)return
  const d=liveParsed();if(!d)return
+ oldInfos()
  // Signs count once, at the time you saw them. Away from them their prices get old.
  if(live.newSigns)readBoard(d.prices,live.newSigns)
  live.newSigns=0;d.prices={}
@@ -315,7 +382,13 @@ function settleLive(){
  if(liveReady&&state.saves.length>saves)say('Your pickaxe changed in the game. The build you had here is under Saved builds.')
 }
 // The hourly numbers take `rest` off the minutes, so it is put on top of the time you mined for this XP.
-function fairXp(o,r){const x=o.start?.prestige===o.end?.prestige&&xpMined(r);if(x)o.xp={gain:x.gain,minutes:x.minutes+o.rest}}
+function fairXp(o,r){
+ const same=o.start?.prestige===o.end?.prestige&&o.ranks[0]<=o.ranks[1],x=same&&xpMined(r,xpUps(r,o.ranks,rankEnds[o.prestige]));if(!x)return
+ o.xp={gain:x.gain,minutes:x.minutes+o.rest};const all=o.minutes-o.rest
+ if(x.minutes<all*.85-1)o.notes.push('Rank XP is from '+Math.round(x.minutes)+' of those '+Math.round(all)+' minutes of mining, the part between two moments when BoundCore knew your total.')
+}
+// Why the XP of a session is missing, or ''.
+const xpGap=o=>o.xp||o.notes.some(n=>/rank XP/.test(n))?'':'Rank XP is left out, because '+(o.start?.prestige!==o.end?.prestige?'you prestiged.':'BoundCore only knows it from /xpinfo and from your rank-ups, and there weren’t two of them far enough apart. Type /xpinfo right before you mine and once more at the end.')
 function keepLive(r){
  settleLive()
  // After a switch, the pickaxe and money are the ones from your last block, before the new enchants.
@@ -325,6 +398,7 @@ function keepLive(r){
  Object.assign(o,exact,{unsold:null,slip:0,rest:Math.max(0,Math.min(o.minutes-1,+(o.minutes-r.active/6e4).toFixed(2)))})
  fairXp(o,r)
  o.live={hand,along,others:r.others,back:r.back,alone:r.alone,blocks:Object.fromEntries([...new Set([...Object.keys(r.hand),...Object.keys(r.along)])].map(b=>[b,[r.hand[b]||0,r.along[b]||0]])),groups:r.groups,took:r.took,turbo:r.turbo}
+ const missing=xpGap(o);if(missing)o.notes.push(missing)
  if(gap&&o.gems){o.noGems=true;o.notes.push('Gems are left out, because '+gap)}
  const rows=Object.entries(trueProcs(r)).filter(o=>o[1]).sort((a,b)=>b[1]-a[1]);if(rows.length)o.panel={time:r.end,rows,minutes:null,missed:0,where:'in',live:true}
  live.dropped=null
@@ -438,7 +512,7 @@ function initLive(){
  window.addEventListener('blur',()=>livePressed=false)
  document.addEventListener('click',e=>{if(e.target.closest('[data-endlive]')){livePressed=false;document.activeElement?.blur?.();endLive()}const seek=e.target.closest('[data-seek]');if(seek){livePressed=false;document.activeElement?.blur?.();seekLive(seek.dataset.seek==='1')}})
  if(!window.desk?.onLive)return
- try{live={...blankLive(),...JSON.parse(localStorage[liveKey]||'{}')}}catch{}
+ try{live=mended(blankLive(),localStorage[liveKey])}catch{}
  desk.onLive(takeLive);desk.liveFrom({file:live.file,pos:live.pos})
  // The end of a session also comes when nothing is written any more.
  setInterval(()=>{if(!liveReady)return;if(liveOn())takePet({t:Date.now(),k:'tick'});const seeks=liveSeeks(live,Date.now());for(const r of liveClose(live,Date.now())){keepLive(r);saveLive()}if(live.run||live.pageRun)redrawLive();live.pageRun=!!live.run||seeks},1e4)

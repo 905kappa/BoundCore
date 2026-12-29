@@ -90,8 +90,12 @@ function statRows(log,brief){
  const s=log.at(-1),before=log.slice(0,-1),start=s.rank==='A'?0:rankEnds[s.prestige][s.rank.charCodeAt(0)-66],end=s.total+(s.left||0),part=s.left?Math.max(0,Math.min(1,(s.total-start)/(end-start))):1,old=before.at(-1)
  const bar=(name,value,part,tone,note,tip)=>'<div class="stat"'+(tip?' data-tiphead="'+name+'" data-tip="'+tip+'"':'')+' style="--tone:'+tone+'"><b>'+name+'</b><span>'+value+'</span><div class="meter"><i style="width:'+(100*part).toFixed(1)+'%"></i></div><small>'+note+'</small></div>'
  const top=s.rank.charCodeAt(0)-65===lastRank(s.prestige),gain=old&&old.prestige===s.prestige&&s.total>old.total?'+'+whole(s.total-old.total)+' XP':''
+ const skills=()=>xpSkills.map(n=>{const v=skillNow(n,log);if(!v)return '';const xp=fmt(v[1])+' of '+fmt(v[2])+' XP';return bar(n,'Level '+v[0]+(brief?'':' · '+xp),v[1]/v[2],skillTone[n],upText(v,skillNow(n,before)),brief&&xp+' to level '+(v[0]+1)+'.')}).join('')
+ // You ranked up since this reading, so its "XP to rank" is over.
+ const on=log===state.stats&&rankNumber({prestige:+state.prestige,rank:state.rank})>rankNumber(s)
+ if(on)return bar('Rank '+state.rank,noModHome()?'Update stats to see your XP':'Type /xpinfo to see your XP',0,'var(--xp)','')+skills()
  return bar('Rank '+s.rank,(s.left?fmt(Math.ceil(s.left))+' XP to '+(top?'a full bar':'rank '+String.fromCharCode(s.rank.charCodeAt(0)+1)):'XP bar full'),part,'var(--xp)',gain)
- +xpSkills.map(n=>{const v=skillNow(n,log);if(!v)return '';const xp=fmt(v[1])+' of '+fmt(v[2])+' XP';return bar(n,'Level '+v[0]+(brief?'':' · '+xp),v[1]/v[2],skillTone[n],upText(v,skillNow(n,before)),brief&&xp+' to level '+(v[0]+1)+'.')}).join('')
+ +skills()
 }
 // Your last updates in a window, because Home has no room for a table.
 function earlierWindow(){

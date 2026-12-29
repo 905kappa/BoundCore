@@ -1,7 +1,7 @@
 <p align="center"><img src="images/icon.png" width="96" alt=""></p>
 <h1 align="center">BoundCore</h1>
 <p align="center">A free companion app for <a href="https://minebounds.com">MineBounds</a> Exiles, for Windows, with its own Minecraft mod.</p>
-<p align="center"><b><a href="https://github.com/905kappa/BoundCore/releases/latest/download/BoundCore-Setup.exe">⬇ Download the app</a></b> &nbsp;·&nbsp; <b><a href="https://github.com/905kappa/BoundCore/releases/latest/download/boundcore-link-0.5.0.jar">⬇ Read-only mod</a></b> &nbsp;·&nbsp; <b><a href="https://github.com/905kappa/BoundCore/releases/latest/download/boundcore-link-overlay-0.6.1.jar">⬇ Mod with overlay</a></b><br>Beta 2</p>
+<p align="center"><b><a href="https://github.com/905kappa/BoundCore/releases/latest/download/BoundCore-Setup.exe">⬇ Download the app</a></b> &nbsp;·&nbsp; <b><a href="https://github.com/905kappa/BoundCore/releases/latest/download/boundcore-link-0.5.0.jar">⬇ Read-only mod</a></b> &nbsp;·&nbsp; <b><a href="https://github.com/905kappa/BoundCore/releases/latest/download/boundcore-link-overlay-0.6.3.jar">⬇ Mod with overlay</a></b><br>Beta 2</p>
 
 <p align="center"><a href="#1-install-the-app">Install the app</a> · <a href="#2-add-the-mod">Add the mod</a> · <a href="#3-measure-a-mining-session">Measure a session</a> · <a href="#updates">Updates</a> · <a href="#what-it-reads-and-what-it-sends">Privacy</a></p>
 
@@ -82,7 +82,7 @@ The mod is called BoundCore Link. It fills in your pickaxe, enchant levels, gems
 | Mod | What you get |
 | --- | --- |
 | [Read-only: boundcore-link-0.5.0.jar](https://github.com/905kappa/BoundCore/releases/latest/download/boundcore-link-0.5.0.jar) | Only connects your game to the app. Nothing on your screen. |
-| [With overlay: boundcore-link-overlay-0.6.1.jar](https://github.com/905kappa/BoundCore/releases/latest/download/boundcore-link-overlay-0.6.1.jar) | Also shows gems and shards per hour, Turbo, procs and treasure maps while you play, and adds buttons for Sell, Warps, Auction House and Spawn to your inventory. Press **H** to move things and change the settings (**J** if you also use Exiles+). |
+| [With overlay: boundcore-link-overlay-0.6.3.jar](https://github.com/905kappa/BoundCore/releases/latest/download/boundcore-link-overlay-0.6.3.jar) | Also shows gems and shards per hour, Turbo, procs and treasure maps while you play, and adds buttons for Sell, Warps, Auction House and Spawn to your inventory. Press **H** to move things and change the settings (**J** if you also use Exiles+). |
 
 2. Put the file in your launcher:
 

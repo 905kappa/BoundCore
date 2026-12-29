@@ -12,6 +12,11 @@ function gameLevel(t){
  if(/^\d+$/.test(t))return +t
  const size={I:1,V:5,X:10};return [...t].reduce((s,c,i)=>s+(size[c]<(size[t[i+1]]||0)?-1:1)*size[c],0)
 }
+// One enchant on a pickaxe: {name, raw, level}, or null for any other line. "Archaeologist 36 (+2)" is level 36: the 2 come from Overclock, and the simulation adds those itself.
+function enchantLine(l,known){
+ const line=l.replace(/\{\}/g,'').trim().replace(/ \(\+\d+\)$/,''),m=known.includes(line)?[line,line,'I']:line.match(/^(.*[A-Za-z].*?) (\d+|[IVX]+)$/);if(!m)return null
+ return {name:known.find(n=>n===m[1])||known.filter(n=>m[1].endsWith(' '+n)).sort((a,b)=>b.length-a.length)[0]||null,raw:m[1],level:gameLevel(m[2])}
+}
 const chatNumber=s=>+s.replaceAll(',','')
 function readSale(line,time){
  const m=line.match(/^\S Sold ([\d,]+) items? for [^\d\s]?([\d,]+)\. \(Hover for details\)/);if(!m)return null
@@ -60,9 +65,8 @@ function parseDump(text,when,known){
   const at=pick.findIndex(l=>/weight limit/.test(plainText(l))),levels={},unknown=[]
   for(const l of pick.slice(at+1)){
    if(l.includes('→'))break
-   const line=l.replace(/\{\}/g,'').trim(),m=known.enchants.includes(line)?[line,line,'I']:line.match(/^(.*[A-Za-z].*?) (\d+|[IVX]+)$/);if(!m)continue
-   const name=known.enchants.find(n=>n===m[1])||known.enchants.filter(n=>m[1].endsWith(' '+n)).sort((a,b)=>b.length-a.length)[0]
-   const level=gameLevel(m[2]);if(name&&level>=1&&level<=100)levels[name]=level;else unknown.push(m[1])
+   const e=enchantLine(l,known.enchants);if(!e)continue
+   if(e.name&&e.level>=1&&e.level<=100)levels[e.name]=e.level;else unknown.push(e.raw)
   }
   out.pick={id:pick.join('\n').match(/hornet-pickaxe-base:"(\w+?)_pickaxe"/)?.[1]||null,cap:+pick[at].match(/(\d+)/)?.[1]||null,levels,unknown}
  }
@@ -104,7 +108,7 @@ function parseDump(text,when,known){
 // Whether the enchants in the game go on the pickaxe in the app. The mod sends your pickaxe every few seconds, so only when they changed in the game: otherwise a build you are putting together would be undone while you do it. `worn` is what the game showed before.
 const buildNames=l=>[...l].sort().join()
 const newOnPick=(worn,on,build)=>on.length>0&&buildNames(on)!==worn&&buildNames(on)!==buildNames(build)
-if(typeof module!=='undefined')module.exports={newOnPick,buildNames,gameLevel,plainText,petSign,parseDump,readSale,readBag,readBonus}
+if(typeof module!=='undefined')module.exports={newOnPick,buildNames,gameLevel,enchantLine,plainText,petSign,parseDump,readSale,readBag,readBonus}
 // ── Using it ─────────────────────────────────────────────────────
 // boundCoreGame: maps are your treasure maps in the newest file, last what it said about you (for the summary), seen is the newest file already used, did what it changed, ask a pet that may be yours, no the pets you said aren't.
 const gameKey='boundCoreGame',blankGame={seen:0,did:[],time:0,ask:null,no:[],build:'',maps:null,last:null}
@@ -245,7 +249,7 @@ function gameHome(){
 }
 function initGame(){
  if(!window.desk)return
- try{game={...blankGame,...JSON.parse(localStorage[gameKey]||'{}')}}catch{}
+ try{game=mended(blankGame,localStorage[gameKey])}catch{}
  document.body.classList.add('desk')
  document.querySelector('footer').lastChild.textContent=' Pictures © MineBounds. Everything stays on this PC.'
  document.addEventListener('click',e=>{

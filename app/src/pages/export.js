@@ -5,13 +5,13 @@
 // Only these kinds of lines leave, so a new kind has to be looked at first. `face` is your skin. `bar` was written by one test version of the mod and says the same as `pop`.
 const exportKinds=['join','leave','mine','b','hud','pop','pick','maps','signs','line']
 // Words of the game that are in no name of the wiki.
-const gameWords=`a about again back all and as at base block blocks boosted bonus break broke broken by charge charges close closed collect them scavenger consumed destroyed details detected earned enchants exploded fired flying for from full gem gems go
- has have hornet hover in is item items left leave level levels limit lost lv lvl magic manage map maps melee mine mined mines mining need next of on open opened or own pickaxe player prestige previous procs rank ranked ranged rank's reached return released ready received receipt regen
+const gameWords=`a about again back all and as at base block blocks boosted bonus break broke broken by charge charges close closed coffer collect cube them scavenger consumed destroyed details detected drops earned enchant enchants exploded fired flying for from full gem gems go
+ has have hornet hover in is item items left leave level levels limit lost lv lvl magic manage map maps melee mine mined mines mining mutate need next of on open opened or own pickaxe player prestige previous procs rank ranked ranged rank's reached return released ready received receipt regen
  see sell shard shards side sold spawn stats statistics store stored surface teleported teleporting the this thank to top total traveled travelled treasure turbo up use warp weight world x xp you your info hunting mine's`
 const wordsOf=text=>text.toLowerCase().match(/[\p{L}\p{N}_'’]+/gu)||[]
 const exportWords=lists=>new Set([gameWords,...lists].flatMap(wordsOf).flatMap(w=>[w,...w.split('_')]).filter(Boolean))
 // Numbers as the game writes them: 959K, 2x, x45, 31, VII.
-const gameNumber=/^(x?\d+[kmbtx]?|[ivxl]+|[a-z])$/i
+const gameNumber=/^(x?\d+[kmbtxs]?|[ivxl]+|[a-z])$/i
 // A word that isn't the game's could be a name, so a "?" takes its place. Everything around it stays.
 // The game's own signs, such as the gem and the letters of the mines, look like letters of far-away languages and are left alone.
 function hideNames(text,words,left){

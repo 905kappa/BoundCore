@@ -25,6 +25,8 @@ public final class Stats {
         "Prospector", "Pulse", "Rabbit's Foot", "Recycle", "Refine", "Reflex", "Reforge", "Revitalize", "Rewind", "Salvage", "Scatter Mine", "Scholar", "Spectrum", "Speculator",
         "Stacked Dice", "Strip Mine", "Sublimation", "Surge", "Synthesize", "Top Up", "Treasure Hunter", "Treasure Trail", "Tuner", "Twin Chisel", "Vein Mine", "X Mine");
     private static final Pattern SHARDS = Pattern.compile("^\\+([\\d,]+) Shards$");
+    /** With some enchants the find carries their name: "ᴀʀᴄʜᴀᴇᴏʟᴏɢɪꜱᴛ | +624 Shards". Then no plain "+624 Shards" comes. */
+    private static final Pattern FIND = Pattern.compile("^[^|]+ \\| \\+([\\d,]+) shards$");
     private static final Pattern EXTRACTOR = Pattern.compile("^crystal extractor \\| \\+([\\d,]+) shards$");
     private static final Pattern SALE = Pattern.compile("^\\S Sold ([\\d,]+) items? for [^\\d\\s]?([\\d,]+)\\. \\(Hover for details\\)");
     private static final String SMALL = "ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡxʏᴢ";
@@ -121,6 +123,10 @@ public final class Stats {
         }
         String name = enchant(shown, text);
         if (name == null) return;
+        // It says "2x for 12 blocks" once, and then with every block how many are left.
+        if (name.equals("Affinity") && text.endsWith(" left")) return;
+        m = FIND.matcher(text);
+        if (m.matches()) shards += number(m.group(1));
         Proc p = procs.computeIfAbsent(name, Proc::new);
         p.count++;
         p.at = now;
