@@ -101,7 +101,7 @@ $('search').oninput=$('filter').onchange=catalog
 $('add').onclick=picker
 function setLevel(i,v){state.lv[state.build[i]]=clamp(v,1,100);render()}
 $('table').onchange=e=>{const el=e.target,i=el.dataset.level;if(i===undefined)return;setLevel(i,el.value);$('table').querySelector('[data-level="'+i+'"]').focus()}
-const pages={home:['Home','Plan your pickaxe for MineBounds Exiles.'],profile:['Profile','How far you have come, and what is next.'],live:['Live','What the mod sees while you mine.'],next:['Next Move','What to do now with your shards and gems.'],log:['Mining log','What you really earn per hour, measured from your own mining. Upgrading one enchant by more than 5 levels deletes the session that is running.'],sim:['Build Explorer','Pick a goal. Every build below was played in a simulated mine with your levels.'],mutations:['Mutations','What they do, which ones help you, and when to open a slot.'],builder:['Pickaxe Builder','Put your pickaxe together and see what each enchant gives you.'],library:['Enchants','Your level for every enchant, and what it does.'],market:['Market','What to sell now, and the patterns in your saved prices.'],wiki:['Wiki','Every enchant, mine, pet and formula, with your own levels filled in.'],tutorial:['Tutorial','How to set everything up and how it works, in eight steps.']}
+const pages={home:['Home','Plan your pickaxe for MineBounds Exiles.'],profile:['Profile','How far you have come, and what is next.'],live:['Live','What the mod sees while you mine.'],next:['Next Move','What to do now with your shards and gems.'],log:['Mining log','What you really earn per hour, measured from your own mining. Upgrading one enchant by more than 5 levels deletes the session that is running.'],sim:['Build Explorer','Pick a goal. Every build below was played in a simulated mine with your levels.'],mutations:['Mutations','What they do, which ones help you, and when to open a slot.'],builder:['Pickaxe Builder','Put your pickaxe together and see what each enchant gives you.'],library:['Enchants','Your level for every enchant, and what it does.'],market:['Market','What to sell now, and the patterns in your saved prices.'],wiki:['Wiki','Everything from the official wiki, with your own levels filled in.'],tutorial:['Tutorial','How to set everything up and how it works, in eight steps.']}
 // Each page has an address such as #sim or #wiki/enchants/arc, so links and the Back button work.
 let current='',cameFrom='',scrolls={}
 function page(id){
@@ -132,7 +132,7 @@ function show(id,path='',again=false){
  if(id==='builder')render()
  if(id==='library')catalog()
  if(id==='market')marketView()
- if(id==='sim')explore()
+ if(id==='sim')openExplorer()
  window.scrollTo(0,id==='wiki'?0:moved?scrolls[id]||0:scrollY)
  if(id==='wiki')openWiki(path)
  drew()

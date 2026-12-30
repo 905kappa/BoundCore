@@ -206,7 +206,7 @@ function wearGame(){
  const old=state.build.slice(),pins=state.pins.slice();state.build=game.build.split(',').filter(n=>get(n));state.pins=pins.filter(n=>state.build.includes(n))
  persist();setupBar();refresh();say('Your pickaxe from the game is back.',()=>{state.build=old;state.pins=pins;persist();setupBar();refresh()})
 }
-function showGame(){sync();persist();saveGame();setupBar();checkPrices(true);historyView();if(current==='market')marketView();else refresh()}
+function showGame(){sync();persist();saveGame();setupBar();checkPrices(true);historyView();if(current==='market')marketView();else if(current==='sim')followGame();else refresh()}
 function takeDump({text,time}){
  if(!(time>game.seen)){
   // The first start with the Mining log, the treasure maps or the charts: the file you already had is their starting point.

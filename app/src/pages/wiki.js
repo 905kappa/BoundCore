@@ -22,12 +22,14 @@ const wikiSub={
  npcs:n=>[n.role,n.region].filter(Boolean).join(' · '),
  regions:r=>'Mob levels '+r.levels.join(' to ')
 }
+const words=v=>v==null?[]:Array.isArray(v)?v.flatMap(words):typeof v==='object'?Object.values(v).flatMap(words):[String(v)]
 const wikiIndex=[['enchants','enchants'],['topics','topic'],['mines','mines'],['pets','pets'],['blocks','blocks'],['regions','regions'],['npcs','npcs'],['mobs','mobs'],['items','items']].flatMap(([kind,path])=>WIKI[kind].map(x=>{
  const text=kind==='enchants'?[x.summary,...x.tags,...x.stats.map(s=>s.name),...x.mechanics,...x.tips,...x.mutations.flatMap(m=>[m.name,m.effect])]
-  :kind==='topics'?[x.summary,...x.facts.flat(),...x.mechanics,...x.tips,...x.formulas,x.formulas.length?'formula formulas':'',...x.tables.flatMap(t=>[WIKI.tables[t][0],...WIKI.tables[t][3].map(r=>r[0])])]
-  :kind==='mines'?[x.type,x.region,...x.blocks.map(([id])=>wikiBlock(id)?.name)]
-  :kind==='npcs'?[x.role,x.region,...x.services]
-  :kind==='mobs'?x.regions:[x.summary,x.kind,x.ability]
+  :kind==='topics'?[x.summary,...x.facts.flat(),...x.mechanics,...x.tips,...x.formulas,x.formulas.length?'formula formulas':'',...x.tables.flatMap(t=>[WIKI.tables[t][0],...words(WIKI.tables[t][3])])]
+  :kind==='mines'?[x.summary,...x.tips,x.type,x.region,...x.blocks.map(([id])=>wikiBlock(id)?.name)]
+  :kind==='npcs'?[x.summary,x.role,x.region,...words(x.services),...x.tips]
+  :kind==='mobs'?[x.summary,x.temper,...x.regions,...words(x.attacks),...x.tips,...x.camps.map(c=>c.name)]
+  :kind==='regions'?[x.summary,...x.tips]:[x.summary,x.kind,x.ability,...(x.tips||[]),...words(x.stats),...words(x.special),...words(x.get)]
  return {key:path+'/'+x.id,kind,cat:kind==='topics'?x.category:kind==='regions'?'world':kind,name:x.name,x,sub:wikiSub[kind]?.(x)||'',lower:x.name.toLowerCase(),near:[...(x.tags||[]),x.type||'',x.letter?'mine '+x.letter:''].join(' ').toLowerCase(),text:text.filter(Boolean).join(' ').toLowerCase()}
 }))
 const wikiMap=new Map(wikiIndex.map(e=>[e.key,e]))
@@ -71,10 +73,19 @@ const part=(title,body,cls='')=>body?'<section class="'+cls+'"><h3>'+title+'</h3
 const bullets=xs=>xs?.length?'<ul>'+xs.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':''
 const formulas=xs=>xs.map(f=>'<code class="formula">'+esc(f)+'</code>').join('')
 const facts=rows=>'<dl class="facts">'+rows.filter(r=>r&&r[1]!=null&&r[1]!=='').map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+v+'</dd></div>').join('')+'</dl>'
+// "Shard Bomb", "8 Basic Thread" and lists of those link to their entries. Everything else is plain text.
+const cellLink=(v,plain)=>{
+ if(typeof v!=='string'||!v)return
+ if(wikiNames.has(v))return wikiLink(wikiNames.get(v),v)
+ if(plain)return
+ const parts=v.split(', ').map(p=>{const [,n,name,end]=p.match(/^((?:\d[\d,.]*(?: to \d[\d,.]*)?(?: [×x])? )?)(.+?)((?: \++)?)$/)||[];return name&&wikiNames.has(name)?esc(n)+wikiLink(wikiNames.get(name),name)+esc(end):null})
+ return parts.some(Boolean)?parts.map((p,i)=>p||esc(v.split(', ')[i])).join(', '):undefined
+}
+const longTable=30
 function wikiTable(cols,rows,link=true){
  const right=cols.map((_,i)=>rows.every(r=>typeof r[i]==='number'||r[i]===''||/^[+−-]?[\d.,]+[%x]?$/.test(r[i])))
- return '<div class="scroll"><table><thead><tr>'+cols.map((c,i)=>'<th scope="col"'+(right[i]?' class="num"':'')+'>'+c+'</th>').join('')+'</tr></thead><tbody>'
- +rows.map(r=>'<tr>'+r.map((v,i)=>'<td'+(right[i]?' class="num"':'')+'>'+(link&&i<2&&wikiNames.has(v)?wikiLink(wikiNames.get(v),v):typeof v==='string'&&v.startsWith('<a ')?v:v===''?'<span class="none">·</span>':esc(num(v)))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'
+ return '<div class="scroll'+(rows.length>longTable?' long" tabindex="0':'')+'"><table><thead><tr>'+cols.map((c,i)=>'<th scope="col"'+(right[i]?' class="num"':'')+'>'+c+'</th>').join('')+'</tr></thead><tbody>'
+ +rows.map(r=>'<tr>'+r.map((v,i)=>'<td'+(right[i]?' class="num"':'')+'>'+(typeof v==='string'&&v.startsWith('<a ')?v:link&&!(/^(Pickaxe|Hammer|Skin)$/.test(cols[i])&&/^blocks\//.test(wikiNames.get(v)||''))&&cellLink(v)||(v===''?'<span class="none">·</span>':esc(num(v))))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'
 }
 // Tables that shorten the name of an item in their first column.
 const slug=v=>v.toLowerCase().replace(/'/g,'').replace(/[^a-z]+/g,'_')
@@ -136,7 +147,12 @@ function enchantEntry(e){
  +(note?part('How this app counts it','<p>'+esc(note)+'</p>','counts'):'')
  +part('Mutations',e.mutations.length?wikiTable(['Mutation','Slots','Effect'],e.mutations.map(m=>[m.name,m.slots,m.effect]),false)+'<p class="note">The simulation uses the ones you marked under <a href="#mutations">Mutations</a>. '+wikiLink('topic/mutations','How mutations work')+'</p>':'')
 }
-const dropWord=c=>WIKI.chances[c]
+// Drops, best odds first. "1 in 40 to 100" sorts by its first number.
+const oddsOf=o=>/^1 in /.test(o)?parseFloat(o.slice(5).replace(/,/g,'')):o==='Always'?0:.5
+const dropTable=(head,path,list)=>wikiTable([head,'Odds per kill','Called'],[...list].sort((a,b)=>oddsOf(a[2])-oddsOf(b[2])).map(([id,c,odds])=>[wikiLink(path+'/'+id),odds,WIKI.chances[c]]))
+const fromTo=(a,b)=>a===b?num(a):num(a)+' to '+num(b)
+const spot=at=>at.join(', ')
+const regionLink=r=>wikiLink('regions/'+r.toLowerCase().replace(/ /g,'_'),r)
 const wikiEntries={
  enchants:enchantEntry,
  topics:t=>facts(t.facts.map(r=>r.map(esc)))+part(t.formulas.length>1?'Formulas':'Formula',t.formulas.length?formulas(t.formulas):'')+part('How it works',bullets(t.mechanics))+part('Tips',bullets(t.tips))
@@ -147,7 +163,7 @@ const wikiEntries={
   const now=Date.now(),since=s&&(now-s.start)%cycle,open=s&&since<s.open*6e4,next=s&&now-since+cycle
   return facts([['Type',m.type],['Region',m.region&&wikiLink('regions/'+m.region.toLowerCase().replace(/ /g,'_'),m.region)],m.prestige&&['Unlocks at','Prestige '+m.prestige],m.average&&['Average block',m.average+' gems'],m.flight&&['Flight stop',m.flight],m.at&&['Coordinates',m.at.join(', ')],
    s&&['Opens','For '+s.open+' minutes, every '+(s.open+s.closed)/60+' hours'],s&&['By that schedule',open?'Open now':'Next on '+new Date(next).toLocaleString([], {weekday:'short',hour:'2-digit',minute:'2-digit'})+', your time']])
-  +part('Blocks',m.blocks.length?wikiTable(['Block','How common','Gems'],m.blocks.map(([id,r])=>{const b=wikiBlock(id);return [b?b.name:nice(id),tiers[r],b?.price?range(b.price):'']})):'')
+  +part('Tips',bullets(m.tips))+part('Blocks',m.blocks.length?wikiTable(['Block','How common','Gems'],m.blocks.map(([id,r])=>{const b=wikiBlock(id);return [b?b.name:nice(id),tiers[r],b?.price?range(b.price):'']})):'')
   +(m.letter?part('How this app counts it','<p>The share of each tier is not published. The app fits the mix so that its average matches the published '+m.average+' gems per block.</p>','counts'):'')
   +part('Related','<p class="related">'+wikiLink('topic/'+m.topic)+'</p>')
  },
@@ -155,18 +171,36 @@ const wikiEntries={
   +part('Found in',b.mines.length?'<p>'+links('mines',b.mines)+'</p>':''),
  pets:p=>facts([['Rarity',WIKI.rarities[p.rarity]],p.lasts&&['Energy lasts',esc(p.lasts)],p.egg&&['Egg',wikiLink('items/'+p.egg)],p.hatchHours&&['Hatches in',p.hatchHours+' hours'],p.same.length&&['Same ability',links('pets',p.same)]])
   +part(esc(p.ability),wikiTable(['Pet level',1,5,10,15,20],[[p.unit==='%'?'Bonus':esc(p.unit||'Value'),...[1,5,10,15,20].map(l=>num(p.values[l-1])+(p.unit==='%'?'%':''))]],false))+part('Related','<p class="related">'+wikiLink('topic/pets')+wikiLink('topic/pet-care')+'</p>'),
- items:i=>facts([['Type',i.kind],['Rarity',WIKI.rarities[i.rarity]],i.sells&&['The Collector pays',num(i.sells)+' gems'],i.shops&&['Sold by',i.shops.map(([n,price,money,count])=>wikiLink('npcs/'+n)+' for '+num(price)+' '+money+(count>1?' ('+count+' pieces)':'')).join('<br>')],i.bosses&&['Boss reward',i.bosses.map(b=>wikiLink('topic/'+b)).join(', ')],i.trapped&&['Trapped from',links('mobs',i.trapped)]])
-  +(i.summary?'':'<p class="note">What it does is described on the live page, linked below.</p>')
-  +part('Recipe',i.recipe?'<p>'+i.recipe.map(([id,n])=>n+' × '+wikiLink('items/'+id)).join(', ')+'</p>':'')
-  +part('Used to make',i.usedIn?'<p>'+links('items',i.usedIn)+'</p>':'')
-  +part('Dropped by',i.drops?wikiTable(['Mob','Drop chance'],[...i.drops].sort((a,b)=>a[1]-b[1]).map(([id,c])=>[wikiLink('mobs/'+id),dropWord(c)])):'')
-  +part('Found in treasure',i.treasure?'<p>'+i.treasure.map(([id,r])=>esc(nice(id.replace('treasure_',''))+(r?' ('+r+')':''))).join(', ')+'</p>':''),
- mobs:m=>facts([['Level',m.level],['Health',num(m.health)],['Damage per hit',num(m.hit)],m.style&&['Attacks with',m.style],m.temper&&['Temper',m.temper],['Combat XP',num(m.xp)],['Defense',['melee','ranged','magic'].filter(k=>m.defense[k]!=null).map(k=>nice(k)+' '+m.defense[k]).join(', ')],['Lives in',m.regions.map(r=>wikiLink('regions/'+r.toLowerCase().replace(/ /g,'_'),r)).join(', ')]])
-  +part('Drops',m.drops?wikiTable(['Item','Drop chance'],[...m.drops].sort((a,b)=>a[1]-b[1]).map(([id,c])=>[wikiLink('items/'+id),dropWord(c)])):''),
- npcs:n=>facts([['Role',esc(n.role)],n.region&&['Region',wikiLink('regions/'+n.region.toLowerCase().replace(/ /g,'_'),n.region)],n.at&&['Coordinates',n.at.join(', ')],['Offers',esc(n.services.join(', '))]])
+ items:i=>facts([['Type',i.kind],['Rarity',WIKI.rarities[i.rarity]],i.sells&&['The Collector pays',num(i.sells)+' gems'],...(i.stats||[]).map(r=>r.map(esc)),
+   i.shops&&['Sold by',i.shops.map(([n,price,money,count,needs])=>wikiLink('npcs/'+n)+' for '+num(price)+' '+money+(count>1?' ('+count+' pieces)':'')+(needs?' and '+(cellLink(needs)||esc(needs)):'')).join('<br>')],i.trapped&&['Trapped from',links('mobs',i.trapped)]])
+  +(i.special?part('Special attack: '+esc(i.special.name),'<p>'+(i.special.energy?'<b>'+i.special.energy+' energy.</b> ':'')+esc(i.special.does)+'</p>'):'')
+  +part('Good to know',bullets(i.tips))+part('How to get it',bullets(i.get))
+  +part('Recipe',i.recipe?'<p>'+i.recipe.map(([id,n])=>n+' × '+wikiLink('items/'+id)).join(', ')+(i.makes?'. Makes '+i.makes+'.':'')+'</p>':'')
+  +part('Boss reward',i.bosses?wikiTable(['Boss','Odds','Called'],i.bosses.map(([id,c,odds])=>[wikiLink('topic/'+id),odds||'',WIKI.chances[c]||''])):'')
+  +part('Dropped by',i.drops?dropTable('Mob','mobs',i.drops):'')
+  +part('Found in',i.treasure?'<p>'+i.treasure.map(([id,r])=>wikiLink('items/'+id)+(r?' ('+r+')':'')).join(', ')+'</p>':'')
+  +part('Used to make',i.usedIn?'<p>'+links('items',i.usedIn)+'</p>':''),
+ mobs:m=>{
+  const d=['melee','ranged','magic'].filter(k=>m.defense[k]!=null),low=Math.min(...d.map(k=>m.defense[k])),soft=d.filter(k=>m.defense[k]===low),h=m.hunting
+  return facts([['Level',m.level],['Health',num(m.health)],['Damage per hit',m.hit?num(m.hit):'Never attacks'],m.style&&['Attacks with',nice(m.style)],m.against&&m.hit&&['Armor that counts','Your '+m.against+' armor'],m.pierce&&m.hit&&['Pierce rating',num(m.pierce)],
+   m.temper&&['Temper',{Aggressive:'Attacks on sight',Reactive:'Fights back when hit',Passive:'Never fights'}[m.temper]||m.temper],m.notices&&['Notices you from',m.notices+' blocks'],m.way&&m.hit&&['Fights',m.way==='Multi'?'In groups':'One at a time'],['Combat XP',num(m.xp)],
+   d.length&&['Defense',d.map(k=>nice(k)+' '+m.defense[k]).join(', ')],d.length&&soft.length<d.length&&['Weakest against',soft.map(nice).join(' and ')],['Lives in',m.regions.map(regionLink).join(', ')],m.needs&&['You need','Combat level '+m.needs+' to hurt it']])
+  +part('Attacks',m.attacks.length?wikiTable(['Attack','What it does','How to avoid it'],m.attacks.map(a=>[a[0],a[1],a[2]||'']),false):'')
+  +part('Tips',bullets(m.tips))
+  +part('Drops',m.drops?dropTable('Item','items',m.drops):'')
+  +part('By Delve level',m.floors?wikiTable(['Delve level','Level','Health','Damage','Defense','Pierce','XP',...m.drops.map(([id])=>wikiLink('items/'+id))],m.floors):'')
+  +part('Trapping it',h?'<p>Hunting level '+h.level+' with '+wikiLink('items/'+h.trap)+(h.bait?', baited with '+h.bait.map(b=>wikiLink('items/'+b)).join(' or '):'')+'. Gives '+fromTo(h.gives[1],h.gives[2])+' × '+wikiLink('items/'+h.gives[0])+' and '+num(h.xp)+' Hunting XP.</p>':'')
+  +part('Where to find it',m.camps.length?wikiTable(['Place','Region','Mobs there','Coordinates'],m.camps.map(c=>[c.name===m.name?'Camp':c.name,c.region,[c.count].flat().join(' to '),c.at.map(spot).join('  ·  ')])):'')
+ },
+ npcs:n=>facts([['Role',esc(n.role)],n.region&&['Region',regionLink(n.region)],n.at&&!n.places&&['Coordinates',spot(n.at)]])
+  +part('What they do',n.services.length?'<ul>'+n.services.map(([name,does])=>'<li><b>'+esc(name)+'.</b> '+esc(does||'')+'</li>').join('')+'</ul>':'')
+  +part('Tips',bullets(n.tips))
+  +part('Sells',n.sells?wikiTable(['Item','Price','Amount'],n.sells.map(([id,price,money,count])=>[wikiLink('items/'+id),num(price)+' '+money,count])):'')
+  +part('Places',n.places?wikiTable(['Region','Coordinates'],n.places.map(([where,...at])=>[where,spot(at)])):'')
   +part('Related',n.topics.length?'<p class="related">'+n.topics.map(t=>wikiLink('topic/'+t)).join('')+'</p>':''),
- regions:r=>facts([['Mob levels',r.levels.join(' to ')],r.bosses.length&&['Bosses',esc(r.bosses.join(', '))]])
+ regions:r=>facts([['Mob levels',r.levels.join(' to ')],r.bosses.length&&['Bosses',esc(r.bosses.join(', '))]])+part('Tips',bullets(r.tips))
   +part('Mines',r.mines.length?'<p>'+links('mines',r.mines)+'</p>':'')+part('Characters',r.npcs.length?'<p>'+links('npcs',r.npcs)+'</p>':'')+part('Mobs',r.mobs.length?'<p>'+links('mobs',r.mobs)+'</p>':'')
+  +part('Flight stops',r.flights.length?wikiTable(['Stop','Coordinates'],r.flights.map(([name,...at])=>[name,spot(at)]),false):'')
 }
 const syncDate=()=>new Date(WIKI.meta.lastSynced+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})
 // Every entry of a category as a picture. Currencies and Gear also show the items that belong to them.

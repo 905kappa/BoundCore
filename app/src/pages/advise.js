@@ -55,7 +55,7 @@ function adviseWith(q,say,rates){
  const LOOK={quick:[3,4000],close:[3,20000],full:[6,20000]}
  function played(lv,ids,cobalt=false,look='close',g=null){
   // Crumbling is applied to finished runs, so changing it needs no new ones.
-  const [pits,hits]=LOOK[look],soft=g&&Object.keys(g).every(k=>['commonPower','tierLoss','turboRate','shardRate','walk'].includes(k)),there={...P.under(set,g),cobalt,lv},v={},id0=ids.map(id=>id+lv[id]).join()+cobalt+hits+(g&&!soft?JSON.stringify(g):'')
+  const [pits,hits]=LOOK[look],soft=g&&Object.keys(g).every(k=>['crumble','turboRate','shardRate','walk'].includes(k)),there={...P.under(set,g),cobalt,lv},v={},id0=ids.map(id=>id+lv[id]).join()+cobalt+hits+(g&&!soft?JSON.stringify(g):'')
   for(let k=1;k<=pits;k++){
    const key=id0+'|'+k
    if(!memo.has(key)){const r=sim.run(P.job(there,ids,{hits,seed:k*37,world:k,dug:[.33,.07,.2][k%3],guess:g||undefined}));memo.set(key,[r.S,r.hits])}
@@ -331,7 +331,7 @@ function adviseWith(q,say,rates){
  }
 
  // The same build in an Elder Mine.
- const elder=(q.elder||[]).map(m=>{const there={...set,mine:m.mine,cobalt,lv:q.lv},r=rates(P.play(there,use.ids,45000),there,gear,q.tiers[held],1);return {id:m.id,gems:r.gems}})
+ const elder=(q.elder||[]).map(m=>{const there={...set,mine:m.mine,cobalt,lv:q.lv},r=rates(P.report(there,use.ids),there,gear,q.tiers[held],1);return {id:m.id,gems:r.gems}})
  const income=rates(played(q.lv,use.ids,cobalt,'full'),set,gear,q.tiers[held],q.xpShare)
  return {goal,free,pick:use.id,build:use.ids,income,turbo:soon,shards,save,left,after:{build:lead,percent:percent(s-use.s)},trust,gems,gemsOther:other,gemsSpeed:speeds,hours:spans[0],spend,reserve,
   picks:picks.map(p=>({id:p.id,owned:p.owned,percent:percent(p.s-use.s),ids:p.ids})),elder}
@@ -441,7 +441,8 @@ function compare(q){
   let n=6,a,b;do{a=top(plain,old,n);b=top(x.s,x.list,n);x.d=b.a.map((v,k)=>v-a.a[k]);x.off=Math.max(.002,SPREAD*error(x.d));n+=6}while(x.off>Math.max(.004,.1*Math.abs(mean(x.d)))&&n<=24)
   x.gain=mean(x.d);x.build=b.ids;x.was=a.ids
  }
- const few=[from,from+1,from+2],inside=[...new Set(sides.flatMap(x=>[...x.build,...x.was]))],ends=P.doubts.filter(d=>sides.some(x=>inside.some(o=>d.needs(e[o],x.s)))).flatMap(d=>[...d.ends,...(d.far||[])])
+ // Collector and other rare luck needs more than three pieces, or the noise between two pits counts as a doubt.
+ const few=Array.from({length:6},(_,k)=>from+k),inside=[...new Set(sides.flatMap(x=>[...x.build,...x.was]))],ends=P.doubts.filter(d=>sides.some(x=>inside.some(o=>d.needs(e[o],x.s)))).flatMap(d=>[...d.ends,...(d.far||[])])
  for(const x of sides){
   x.shift=ends.map(g=>mean(few.map(k=>run(x.s,x.build,k,g)-run(plain,x.was,k,g)-(run(x.s,x.build,k)-run(plain,x.was,k)))))
   x.low=x.gain-x.off+Math.min(0,...x.shift);x.high=x.gain+x.off+Math.max(0,...x.shift)
@@ -570,7 +571,7 @@ function raise(q,say=()=>{}){
  const choice=buy.length===1&&open.some(id=>id!==buy[0].id&&curve[id][1]?.gain>0&&curve[id][1].cost<=q.shards)
  return {goal:q.goal,buy:buy.map(clean),spare,choice,percent:percent(had),cost:best.cost,left,save:save&&{...clean(save),short:Math.ceil(save.short)},then:best.list.slice(0,3).map(clean),
   one:lead&&{id:lead.one,to:lead.to[lead.one],cost:lead.cost,percent:percent(lead.now)},flips,close:near?{...clean(Object.keys(other.to).map(id=>({id,from:from[id],to:other.to[id],cost:price(id,from[id],other.to[id]),gain:0}))[0])}:null,
-  income:yields(P.report(q.set,ids,60000),q.set,q)}
+  income:yields(P.report(q.set,ids),q.set,q)}
 }
 return {rates,worth,percent,advise,mutate,compare,choices,climb,beam,purpose,curves,raise}
 }

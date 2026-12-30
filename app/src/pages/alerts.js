@@ -1,7 +1,7 @@
 // Pet eggs, the Millennium Mine countdown, and the alerts for everything that runs on a clock.
 // Kept under its own name in the browser, so saved builds never carry old timers.
 const timerKey='boundCoreTimers',soonFrom=30*6e4,eggPets=WIKI.pets.filter(p=>p.egg).sort((a,b)=>a.name.localeCompare(b.name)),petById=id=>WIKI.pets.find(p=>p.id===id)
-const millennium=WIKI.mines.find(m=>m.id==='millennium_mine'),millenniumOpen=60*6e4
+const millennium=WIKI.mines.find(m=>m.id==='millennium_mine'),millenniumOpen=90*6e4
 // eggs: what is hatching. opens: the Millennium start you entered. off: alerts you closed. told: alerts that already made a sound.
 const blankTimers={eggs:[],opens:0,off:[],told:[],mines:true,sound:true}
 let timers={...blankTimers}
@@ -37,7 +37,6 @@ function millenniumTime(now=Date.now()){
  return {from,done:at>=from}
 }
 const likelyOpening=t=>{const n=inNewYork(t);return ['Sat','Sun'].includes(n.day)&&n.hour>=11&&n.hour<=15}
-const hasMillennium=()=>+state.prestige>=millennium.prestige
 // Everything worth an alert right now. The name holds the time, so each one is only announced once.
 function dueAlerts(now=Date.now()){
  const list=[],mine=(m,at,open,left,close)=>{
@@ -47,7 +46,7 @@ function dueAlerts(now=Date.now()){
  for(const e of timers.eggs)if(e.ends<=now)list.push({key:'egg/'+e.id+'/'+e.ends,egg:e.id,art:'pets/'+e.pet,title:'Your '+petById(e.pet).name+' has hatched',text:'Claim it in Jasper’s pet menu.'})
  if(timers.mines){
   for(const m of openElders()){const t=elderTime(m,now),at=t.open?t.next-m.schedule.open*6e4:t.next;mine(m,at,t.open,t.left,t.next)}
-  if(hasMillennium()){const t=millenniumTime(now);if(t.at)mine(millennium,t.at,t.open,t.left,t.at+millenniumOpen)}
+  const t=millenniumTime(now);if(t.at)mine(millennium,t.at,t.open,t.left,t.at+millenniumOpen)
  }
  return list
 }
@@ -90,7 +89,7 @@ const millenniumShort=()=>{const t=millenniumTime();return t.at?(t.open?'Open ·
 // One line each in the right column of Home. A click opens the window to change the time.
 function millenniumRow(){
  const t=millenniumTime(),from=t.done?nextWeekend(t.from+48*36e5):t.from
- return sideRow('button','data-millset data-tiphead="Millennium Mine" data-tip="'+(t.at?(t.open?'Open until '+clockText(t.at+millenniumOpen):'Opens '+dayClock(t.at))+' your time.':'Opens on Saturday or Sunday between '+clockText(from)+' and '+clockText(from+3*36e5)+' your time. The start changes every week, so type in the countdown from the sign in Wardenfall.')+'"',picture('mines/millennium_mine'),millennium.name,'<b data-millennium="'+millenniumKey()+'"'+(t.open||!t.at&&!t.done?' class="gain"':'')+'>'+millenniumShort()+'</b>')
+ return sideRow('button','data-millset data-tiphead="Millennium Mine" data-tip="'+(t.at?(t.open?'Open until '+clockText(t.at+millenniumOpen):'Opens '+dayClock(t.at))+' your time.':'Opens on Saturday or Sunday between '+clockText(from)+' and '+clockText(from+3*36e5)+' your time. The start changes every week, so type in the countdown from the sign in Wardenfall. It stays open for 90 minutes and needs no prestige.')+'"',picture('mines/millennium_mine'),millennium.name,'<b data-millennium="'+millenniumKey()+'"'+(t.open||!t.at&&!t.done?' class="gain"':'')+'>'+millenniumShort()+'</b>')
 }
 function hatchHome(){
  const eggs=[...timers.eggs].sort((a,b)=>a.ends-b.ends),now=Date.now()
@@ -111,7 +110,7 @@ function eggWindow(id){
 }
 function millenniumWindow(){
  const t=millenniumTime();editing={kind:'millennium'}
- $('timerBox').innerHTML='<div class="line"><h2>Millennium Mine</h2><button class="quiet" data-close>Close</button></div><p>The start changes every weekend. The sign in Wardenfall at 86, 122, 283 counts down to it.</p><label>Time left on the sign<input id="timeLeft" autocomplete="off" placeholder="2h 15m" value="'+(t.at&&!t.open?typedTime(t.left):'')+'"></label><p id="timeSays" role="status"></p><div class="line"><button class="primary" id="timeSave">Save</button>'+(t.at?'<button class="quiet" id="millDrop">Remove</button>':'')+'</div>'
+ $('timerBox').innerHTML='<div class="line"><h2>Millennium Mine</h2><button class="quiet" data-close>Close</button></div><p>The start changes every weekend. The sign in Wardenfall at 86, 122, 283 counts down to it. The game shows where the portal is above the statue in Wardenfall, and the mine stays open for 90 minutes.</p><label>Time left on the sign<input id="timeLeft" autocomplete="off" placeholder="2h 15m" value="'+(t.at&&!t.open?typedTime(t.left):'')+'"></label><p id="timeSays" role="status"></p><div class="line"><button class="primary" id="timeSave">Save</button>'+(t.at?'<button class="quiet" id="millDrop">Remove</button>':'')+'</div>'
  $('timerBox').showModal();$('timeLeft').focus();timePreview()
 }
 function timePreview(){

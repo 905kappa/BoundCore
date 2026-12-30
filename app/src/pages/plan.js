@@ -118,9 +118,9 @@ function luck(set,ids,batches=40){
 const doubts=[
  // The 26 published averages pin the rarest block's share only to about a third either way.
  {id:'rarest',label:'How common the rarest block is',needs:x=>x.id==='collector',ends:[{ultraShare:.65},{ultraShare:1.35}]},
- {id:'crumble',label:'How much crumbles',needs:x=>x.destructive&&x.crumble>0&&x.crumble<10,ends:[{commonPower:2.3,tierLoss:[1,1,.9,0]},{commonPower:1.6,tierLoss:[1,.88,.65,0]}],
+ {id:'crumble',label:'How much crumbles',needs:x=>x.destructive&&x.crumble>0&&x.crumble<10,ends:[{crumble:[2.3,2.3,1.31,0]},{crumble:[1.6,1.04,.57,0]}],
   // Only blasts at rating 8 were measured. Mutations are tested against the older, softer reading too.
-  far:[{commonPower:1.6,tierLoss:[1,.67,.33,0]}]},
+  far:[{crumble:[1.6,.6,.226,0]}]},
  {id:'pile',label:'How much of a Black Hole’s pile you pick up',needs:(x,set)=>x.id==='black_hole'&&act(set||none,'black_hole','whole')===0,ends:[{pilePick:.35},{pilePick:1}]},
  {id:'opulence',label:'How Opulence scales between cheap and pricey blocks',needs:x=>x.id==='opulence',ends:[{opulenceCurve:1.6},{opulenceCurve:.7}]},
  {id:'finds',label:'Which blocks Prospector finds',needs:x=>x.id==='prospector',ends:[{findRarity:2},{findRarity:.5}]},
@@ -131,9 +131,9 @@ const doubts=[
  {id:'stack',label:'How big the stacks are that Speculator sells',needs:(x,set)=>act(set||none,x.id,'stack')>0&&x.id==='speculator',ends:[{stackSize:8},{stackSize:64}]}
 ]
 // Only for goals per hour. It works on finished runs, so nothing has to be played again.
-const turboDoubt={id:'turbo',label:'How many blocks you break per second during Turbo',settled:true,needs:x=>['top_up','recycle','tuner'].includes(x.id),ends:[{turboRate:15},{turboRate:20}]}
+const turboDoubt={id:'turbo',label:'How many blocks you break per second during Turbo',settled:true,needs:x=>['top_up','recycle','tuner'].includes(x.id),ends:[{turboRate:16},{turboRate:19}]}
 const walkDoubt={id:'walk',label:'How much time goes into walking to fresh rock',settled:true,needs:x=>['top_up','recycle','tuner'].includes(x.id),ends:[{walk:.06},{walk:.25}]}
-const shardDoubt={id:'shards',label:'How often blocks hold shards',settled:true,needs:x=>x.id==='mineralize',ends:[{shardRate:.021},{shardRate:.03}]}
+const shardDoubt={id:'shards',label:'How often blocks hold shards',settled:true,needs:x=>x.id==='mineralize',ends:[{shardRate:.024},{shardRate:.03}]}
 // The same mine with a rarer or more common top block. Rare blocks make up for it, so the published average price still holds.
 const tilted=new Map()
 function under(set,g){
@@ -233,6 +233,7 @@ function estimate(ids,c){
  // Blasts
  let blocks=0,drop=0,dropCount=0,xp=0,charge=0
  const reach=a('magnetic','all')?40:has('magnetic')?v('magnetic',1):sim.guess.walkReach
+ let casts=0
  for(const id of ids){
   const t=C.blast[id];if(!t)continue
   const l=level(set,id,oc),x=e[id],y=tuned(set,id);let q=chance(id)*again(id)*(x.count?num:1)*F(id)
@@ -248,11 +249,12 @@ function estimate(ids,c){
   if(id==='synthesize'){const u=v(id,1)/100;drop+=n*near*(u*c.peak+(1-u)*val('sold'));dropCount+=n*near*(u+(1-u)*val('stay'))}
   else if(id==='minecart'){const k=q*many(id,2)/num;drop+=k*c.sold[8]/c.stay[8];dropCount+=k}
   else if(r<10){const f=F(id,1);drop+=n*near*val('sold')*m*f;dropCount+=n*near*val('stay')*m*f}
+  casts+=C.live?.[id]?n/size*lerp(C.levels,C.live[id],l)*near:chance(id)*again(id)*.9
   if(id!=='geode')xp+=n*(r===10?.3*v(id,2):.03+.27*val('stay'))
  }
  drop*=1+a('magnetic','copyBlast');dropCount*=1+a('magnetic','copyBlast');if(has('magnetic')){const k=free*a('magnetic','copyHand');gems+=k*hit;kept+=k;xp+=a('magnetic','xp')*(1+dropCount)}
- // Mutations that use one surviving block of every explosion.
- if(blocks&&(a('fortune','loot')||a('reforge','loot'))){let casts=0;for(const id of ids)if(C.blast[id])casts+=chance(id)*again(id);const k=casts*.9,each=drop/(dropCount||1)
+ // Mutations that use one surviving block of every explosion. `casts` counts those with a survivor: each step of Bore and each jump of Arc is one.
+ if(blocks&&(a('fortune','loot')||a('reforge','loot'))){const k=casts,each=drop/(dropCount||1)
   if(has('fortune')){const lo=1+a('fortune','low');gems+=k*a('fortune','loot')*each*sim.rollMean(lo,Math.max(lo,v('fortune',2)))}
   if(has('reforge'))gems+=k*a('reforge','loot')*Math.max(0,c.upMean-c.avg)}
  const crowd=1/(1+C.crowd*blocks);blocks*=crowd;drop*=crowd;dropCount*=crowd;xp*=crowd

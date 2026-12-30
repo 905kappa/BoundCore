@@ -57,6 +57,7 @@ kbd{font:inherit;font-size:12.5px;font-weight:600;color:var(--soft);background:v
 .toggle[aria-pressed=true]{background:var(--gem-bg);border-color:transparent;color:var(--gem)}
 .toggle.small{font-size:13px;min-height:32px;padding:3px 10px;min-width:58px}
 .scroll{overflow-x:auto}
+.scroll.long{max-height:min(560px,70vh);overflow:auto;border-block:1px solid var(--line)}.scroll.long thead th{position:sticky;top:0;background:var(--bg);z-index:1}
 table{border-collapse:collapse;width:100%;font-size:14.5px}
 th{font-weight:500;text-align:left}
 td,th{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
@@ -168,6 +169,7 @@ summary{cursor:pointer;width:fit-content}summary:hover{color:var(--text)}
 #filters{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 18px}
 #filters select{background:none}#capPick{width:220px}#filters select option{background:var(--panel)}
 #filters [data-choose]{width:136px;color:var(--soft)}
+#buildNews{display:flex;align-items:center;gap:8px 14px;min-height:52px;margin-bottom:14px;padding:7px 8px 7px 16px;border-radius:10px;background:var(--panel);font-size:14.5px;color:var(--muted)}#buildNews[hidden]{display:none}#buildNews p{flex:1;min-width:0;max-width:none}#buildNews.moved{color:var(--soft)}#buildNews b{color:var(--warn);font-weight:600}
 .chip{display:inline-flex;align-items:center;gap:7px;min-height:36px;border-radius:8px;padding:0 11px;background:var(--gem-bg);color:var(--gem);font-size:14px;font-weight:550}
 .chip svg{width:20px;height:20px}
 .chip.out{background:#35201b;color:var(--loss)}
@@ -357,6 +359,7 @@ summary{cursor:pointer;width:fit-content}summary:hover{color:var(--text)}
 .formulaRow{display:grid;grid-template-columns:170px minmax(0,1fr);gap:14px;padding:6px 0;align-items:start}.formulaRow>a{padding-top:10px;font-size:14.5px}
 .num{text-align:right!important;white-space:nowrap}
 #wikiEntry td{vertical-align:middle}
+#wikiEntry td a{white-space:nowrap}
 #wikiEntry thead th{font-size:13px;color:var(--muted)}
 .scaling td,.scaling th{padding:6px 7px}
 .scaling th:first-child{padding-left:0}.scaling tbody th{min-width:210px;font-weight:600}

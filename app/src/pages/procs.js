@@ -144,11 +144,11 @@ function procTotals(list,joins){
 function countedFinds(s,joins){
  const n=s.panel?.rows.find(r=>r[0]==='Archaeologist')?.[1];return n&&panelPlace(s.panel,s,joins)==='in'?n:null
 }
-function findsProven(list,joins,chance=.025){
- const both=list.filter(s=>s.shards&&!s.lv.Mineralize&&s.want?.shards>0).map(s=>[countedFinds(s,joins),s.shards.gain/(s.want.shards/s.want.hits/chance)]).filter(o=>o[0]),a=both.reduce((t,o)=>t+o[0],0),b=both.reduce((t,o)=>t+o[1],0)
+function findsProven(list,joins,chance=.027){
+ const both=list.filter(s=>s.shards&&!s.lv.Mineralize&&s.want?.shards>0).map(s=>[countedFinds(s,joins),s.shards.gain/(wanted(s,'shards')/s.want.hits/chance)]).filter(o=>o[0]),a=both.reduce((t,o)=>t+o[0],0),b=both.reduce((t,o)=>t+o[1],0)
  return {n:both.length,counted:a,worked:b,ok:both.length>=2&&a>=60&&Math.abs(a/b-1)<=.1}
 }
-if(typeof module!=='undefined')module.exports={readProcs,procName,procNumber,procMinutes,panelPlace,procRows,procVerdict,procTotals,findsProven,countedFinds,procFont}
+if(typeof module!=='undefined'){if(typeof wanted==='undefined')globalThis.wanted=require('./log.js').wanted;module.exports={readProcs,procName,procNumber,procMinutes,panelPlace,procRows,procVerdict,procTotals,findsProven,countedFinds,procFont}}
 // ── On the page ──────────────────────────────────────────────────
 // `panel` on a session: {time, rows:[[name,count]], minutes, missed, where}. One pasted while a session runs waits in mineLog.loose.
 let procFor=0

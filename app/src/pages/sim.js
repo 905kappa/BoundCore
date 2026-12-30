@@ -3,12 +3,11 @@
 // Rules come from the wiki. Each assumption the wiki leaves open is a named constant in `guess`.
 function boundSim(){
 const guess={
- // How fast Common blocks stop surviving as the rating rises. Fits the wiki's wording: 9 loses nearly all, 8 most,
- // and one step softer lets about twice as many Common blocks survive. Checked with 118 Black Holes at rating 8,
- // whose own XP popups show that 7.1% of their blocks survive, and with what was sold afterwards.
- commonPower:1.9,
- // How much of the Common loss the other tiers take. Ultra Rare blocks always drop. From the same sales.
- tierLoss:[1,.95,.8,0],
+ // How fast blocks stop surviving as the rating rises, from Common to Ultra Rare, which always drops.
+ // At rating 8 it is measured: 205 Black Holes, whose own XP popups show that 6.4% of their blocks survive, and what was sold afterwards.
+ // The other ratings follow the wiki: one step softer saves about twice as many Common blocks, and a Minecart that
+ // crumbles at 9 instead of 8 drives about 2.5 times as far for the same load. This gives 2.2 and 2.6.
+ crumble:[1.96,1.53,.955,0],
  // A Black Hole drops what survives in one pile. This much of it ends up in your bag without Magnetic. From the same sales.
  pilePick:.6,
  // Dig Site: chance of 1 to 3 copies on a hit inside the circle. The wiki says 60 seconds are enough for the cap.
@@ -31,23 +30,25 @@ const guess={
  walkReach:2,
  // Reflex blocks hit within one and a half seconds, with the Prolonged mutation.
  reflexSlow:.95,
- // Blocks you break per second during Turbo. 32 recorded Turbos gave 177 blocks in 10 seconds on average.
- turboRate:17.7,
+ // Blocks you break per second during Turbo. 102 recorded Turbos of 10 and 12.5 seconds, without what was mined just before and after.
+ turboRate:17.4,
  // Seconds per block lost to walking and turning outside Turbo, on top of the wiki's time per block. A faster pickaxe doesn't shorten it.
  walk:.12,
- // How often a block you mine by hand holds shards. The wiki doesn't say. From about 25,000 mined blocks.
- shardRate:.025,
- // How often you turn to a Rare or Ultra Rare block in sight instead of the next one. 5% gives what 15,000 recorded blocks show:
- // 5.9% Rare and .74% Ultra Rare by hand, where the pit holds 4.1% and .5%. Everybody grabs a diamond they can see.
- aim:.05,
+ // How often a block you mine by hand holds shards. The wiki doesn't say. From 1,375 finds in 52,000 recorded blocks.
+ shardRate:.027,
+ // How often you turn to a Rare or Ultra Rare block in sight instead of the next one, and how often you then take the next block of the same vein.
+ // Together they give what 36,000 recorded blocks show: 5.7% Rare and .72% Ultra Rare by hand, where the pit holds 4.1% and .5%,
+ // and a quarter of the Ultra Rare ones right after another. Those doubles are worth nothing to Collector.
+ aim:.025,
+ follow:.35,
  // How much more often that makes you hit Rare and Ultra Rare blocks than the pit holds, measured in the simulated pits.
- aimRare:1.39,aimUltra:1.48
+ aimRare:1.42,aimUltra:1.44
 }
 const W=64,H=32,W2=W*W,SIZE=W2*H,LAYER=W2
 const GEM=200,NODE=210,POINT=211,FLASH=212,EGG=213,EGG2=214,EGG3=215,NODE2=216
 const DX=[1,0,-1,0],DZ=[0,1,0,-1]
 const at=(x,y,z)=>x<0||z<0||y<0||x>=W||z>=W||y>=H?-1:x+W*z+W2*y
-const survival=(rating,tier,g=guess)=>rating>=10?0:1-(1-((10-rating)/10)**g.commonPower)*g.tierLoss[tier]
+const survival=(rating,tier,g=guess)=>rating>=10?0:((10-rating)/10)**g.crumble[tier]
 function rng(seed){let s=seed>>>0||1;return ()=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296}}
 // The mine as you mine it by hand, with the rare blocks you turn to counted.
 function seen(types,g=guess){
@@ -194,7 +195,7 @@ function run(job){
  const credit=has('recycle')?val('recycle',1)/100*job.credit*(1+mut('recycle','twice')):0,pRec=has('recycle')?Math.min(1,val('recycle',2)/100*(1+job.cobalt)):0
  const names=Object.keys(ench).filter(id=>ench[id].proc),order=names.map(id=>[id,ench[id].p])
  // Totals. Blast drops are kept per rating and tier, so any crumble table can be applied afterwards.
- const bank=()=>({gems:0,flat:0,drift:0,kept:0,cleared:0,procs:0,bar:0,top:0,rec:0,xp:0,map:0,bv:new Float64Array(44),bk:new Float64Array(44),bn:new Float64Array(44)})
+ const bank=()=>({live:0,gems:0,flat:0,drift:0,kept:0,cleared:0,procs:0,bar:0,top:0,rec:0,xp:0,map:0,bv:new Float64Array(44),bk:new Float64Array(44),bn:new Float64Array(44)})
  let S=bank();const byProc={},batches=[]
  const flag={}
  // 0 for a normal roll, otherwise how many rolls you get.
@@ -232,7 +233,7 @@ function run(job){
  // Mean bonus copies of a Fortune roll.
  const fortune=k=>rollMean(1+mut('fortune','low'),Math.max(val('fortune',2),1+mut('fortune','low')),k||1)
  // Mutations that do something with one surviving block of every explosion.
- const loot={fortune:has('fortune')?mut('fortune','loot'):0,reforge:has('reforge')?mut('reforge','loot'):0,map:has('treasure_hunter')?mut('treasure_hunter','loot'):0},looting=loot.fortune+loot.reforge+loot.map>0
+ const loot={fortune:has('fortune')?mut('fortune','loot'):0,reforge:has('reforge')?mut('reforge','loot'):0,map:has('treasure_hunter')?mut('treasure_hunter','loot'):0},looting=!!job.live||loot.fortune+loot.reforge+loot.map>0
  const copyBlast=1+mut('magnetic','copyBlast'),copyHand=mut('magnetic','copyHand'),twiceXp=mut('magnetic','xp'),absorb=mut('scholar','absorb'),absorbXp=absorb?val('scholar',2):0,yields=mut('scholar','loot')
  // Player
  let px=6,py=H>>1,pz=6,dir=0,n=0,upper=true
@@ -258,7 +259,7 @@ function run(job){
   if(ex.rating<10){
    const m=(ex.mult||1)*(special[k]?1:copyBlast)*(1-absorb)*(ex.pile?piled:1),near=ex.pile||drops(x,y,z,ex.far)
    if(near){S.bv[slot]+=price[k]*m;S.bk[slot]+=m}
-   if(looting||twiceXp){const s=survival(ex.rating,tier[k],rule);ex.ss=(ex.ss||0)+s;if(!special[k]){ex.sv=(ex.sv||0)+s*price[k];ex.su=(ex.su||0)+s*Math.max(0,upValue[k]-price[k])}if(twiceXp&&near)S.xp+=twiceXp*s*m}
+   if(looting||twiceXp){const s=survival(ex.rating,tier[k],rule);ex.ss=(ex.ss||0)+s;ex.no=(ex.no??1)*(1-s);if(!ex.steps||near&&!special[k])ex.sn=(ex.sn||0)+s;if(!special[k]&&(near||!ex.steps)){ex.sv=(ex.sv||0)+s*price[k];ex.su=(ex.su||0)+s*Math.max(0,upValue[k]-price[k])}if(twiceXp&&near)S.xp+=twiceXp*s*m}
   }else if(yields&&!special[k]&&drops(x,y,z,ex.far)){S.gems+=yields*price[k];S.kept+=yields}
   if(absorb&&!ex.noxp)S.xp+=absorb*absorbXp
   if(bombs.length&&!ex.quiet)for(const b of bombs)if(!b.lit&&(b.x-x)**2+(b.y-y)**2+(b.z-z)**2<=6.25){b.lit=true;later.push({at:n,go:()=>burst(b)})}
@@ -278,11 +279,14 @@ function run(job){
  // One random surviving block of an explosion, worth its average.
  function survivor(ex){
   if(!ex.ss)return
-  const any=Math.min(1,ex.ss)/ex.ss
-  if(loot.fortune){const m=loot.fortune*any*fortune();S.gems+=m*(ex.sv||0);S.kept+=m*ex.ss}
+  // The chance that at least one survived, shared out over the survivors. A step's extra drops lie where it broke.
+  const live=ex.steps?1-ex.no:Math.min(1,ex.ss),any=live/ex.ss;S.live+=live
+  if(loot.fortune){const m=loot.fortune*any*fortune();S.gems+=m*(ex.sv||0);S.kept+=m*(ex.sn||0)}
   if(loot.reforge)S.gems+=loot.reforge*any*(ex.su||0)
-  if(loot.map)S.map+=loot.map*any*ex.ss*val('treasure_hunter',2)
+  if(loot.map)S.map+=loot.map*live*val('treasure_hunter',2)
  }
+ // Bore's drill and Arc's lightning: every step counts as an explosion of its own (the wiki's rule, not seen in the game yet).
+ function step(ex){if(looting){survivor(ex);ex.ss=ex.sn=ex.sv=ex.su=0;ex.no=1}}
  // Steps of growth from Expansion: 0, 1, or 2 with its mutations.
  const bigger=id=>pExp&&E(id).grows&&roll('exp:'+id,pExp)?(hap('expansion','twice')?2:1):0
  // Radius with every mutation that changes it. `base` is the plain one.
@@ -303,11 +307,11 @@ function run(job){
  // `round` leaves out the corners, `side` lets it drift to one side per step.
  const tunnel=(x,y,z,w,h,len,ex,skip=0,d=dir,round=false,side=0)=>{
   const a=(w-1)>>1
-  for(let f=skip;f<len+skip;f++)for(let l0=0;l0<w;l0++)for(let v=0;v<h;v++){
+  for(let f=skip;f<len+skip;f++){for(let l0=0;l0<w;l0++)for(let v=0;v<h;v++){
    if(round&&(l0===0||l0===w-1)&&(v===0||v===h-1))continue
    const l=l0+Math.round(f*side)
    const i=at(x+DX[d]*f+DZ[d]*(l-a),y+v-(h>2?1:0),z+DZ[d]*f+DX[d]*(l-a));if(i>=0)smash(i,ex)
-  }
+  }if(ex.steps)step(ex)}
  }
  function shot(){// where a block in your line of sight sits
   const a=(rand()-.5)*.9,b=(rand()-.5)*.6,fx=DX[dir]*Math.cos(a)-DZ[dir]*Math.sin(a),fz=DZ[dir]*Math.cos(a)+DX[dir]*Math.sin(a)
@@ -321,6 +325,8 @@ function run(job){
   }
   return null
  }
+ // The first of several placed blocks comes up right next to the one you mined, the others within `r`.
+ const place=(x,y,z,first,r)=>first&&near(x,y,z,1)||near(x,y,z,r)
  const open=(x,y,z)=>{for(const [a,b,c] of [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]){const i=at(x+a,y+b,z+c);if(i>=0&&!t[i])return true}return false}
  function burst(b){
   bombs.splice(bombs.indexOf(b),1)
@@ -336,6 +342,8 @@ function run(job){
   without(id,()=>{for(let k=0;k<m;k++){const s=near(x,y,z,size*2);if(s)go(s[0],s[1],s[2],true)}})
  }
  const put=(i,code,kind,ttl=1e9)=>{t[i]=code;todo.push({i,code,kind,end:n+ttl})}
+ // A Reflex block comes up on the wall you look at, never inside it.
+ const wall=(x,y,z)=>near(x,y,z,4,open)||near(x,y,z,1)
  const ordinary=i=>i>=0&&t[i]&&t[i]<GEM
  let heldAt=null,others=0
  const slow=mut('reflex','slow')?rule.reflexSlow:rule.reflexHit,react=()=>luck?rand()<slow:roll('react',slow)
@@ -358,8 +366,9 @@ function run(job){
    const need=hap(id,'three')?3:4,pass=seen.size>=need,whole=pass&&hap(id,'whole')
    explode(id,ex=>sphere(a,b,c,r,ex),pass?{rating:whole?0:3,mult:2+(whole?1:0)+(hap(id,'more')?1:0)}:{})});break
   case 'x_mine':{
+   // Layers in order: yours, one below, one above, then further down.
    const g=bigger(id),l=v[0]+g,d=v[1]+g,w=mut(id,'slim')?2:3,star=hap(id,'star')
-   explode(id,ex=>{for(let y2=0;y2<d;y2++)for(let a=-l;a<=l;a++)for(let b=-l;b<=l;b++)if(Math.abs(Math.abs(a)-Math.abs(b))<=w||star&&Math.min(Math.abs(a),Math.abs(b))<w){const i=at(x+a,y-y2,z+b);if(i>=0)smash(i,ex)}});break
+   explode(id,ex=>{for(let y2=0;y2<d;y2++)for(let a=-l;a<=l;a++)for(let b=-l;b<=l;b++)if(Math.abs(Math.abs(a)-Math.abs(b))<=w||star&&Math.min(Math.abs(a),Math.abs(b))<w){const i=at(x+a,y+[0,-1,1,-2,-3][y2],z+b);if(i>=0)smash(i,ex)}});break
   }
   case 'cavern_maker':{
    const g=bigger(id),grand=hap(id,'grand'),w=(v[2]>1||g&&E(id).level>=50?3:1)+(grand?2:0),l=(v[1]+g)*(grand?2:1)+mut(id,'late')
@@ -384,18 +393,18 @@ function run(job){
    for(let k=0;k<waves;k++)k?later.push({at:n+Math.round(k*2.5),go:wave}):wave();break
   }
   case 'reflex':{
-   for(let k=hap(id,'twin')?2:1;k>0;k--){const s=near(x,y,z,4);if(s&&react())put(s[3],FLASH,'now')}break
+   for(let k=hap(id,'twin')?2:1;k>0;k--){const s=wall(x,y,z);if(s&&react())put(s[3],FLASH,'now')}break
   }
   case 'geode':for(let k=hap(id,'twin')?2:1;k>0;k--){const s=near(x,y,z,4);if(s)put(s[3],bare===id?EGG3:EGG,'geode',1000)}break
   case 'pressure_point':{
    const m=count(id,v[1])*(hap(id,'times')?mut(id,'timesBy'):1)+(hap(id,'more')?mut(id,'moreBy'):0),own=mut(id,'auto')
-   for(let k=m;k>0;k--){const s=near(x,y,z,k%2?2:5);if(!s)continue
+   for(let k=m;k>0;k--){const s=place(x,y,z,k===m,5);if(!s)continue
     // Volatile points go off without you and get nothing from Expansion or Cascade.
     if(own)later.push({at:n+8,go:()=>explode(id,ex=>sphere(s[0],s[1],s[2],2,ex))});else put(s[3],POINT,'point',500)}
    break
   }
-  case 'analyzer':for(let k=count(id,v[0]);k>0;k--){const s=near(x,y,z,5);if(s)put(s[3],bare===id?NODE2:NODE,'node',1000)}break
-  case 'chain_bomb':for(let k=count(id,v[1])+(hap(id,'more')?mut(id,'moreBy'):0);k>0;k--){const s=near(x,y,z,5);if(s)bombs.push({x:s[0],y:s[1],z:s[2],r:Math.max(3+.5*bigger(id),hap(id,'grow')?mut(id,'growTo'):0),end:n+500})}break
+  case 'analyzer':for(let m=count(id,v[0]),k=m;k>0;k--){const s=place(x,y,z,k===m,5);if(s)put(s[3],bare===id?NODE2:NODE,'node',1000)}break
+  case 'chain_bomb':for(let m=count(id,v[1])+(hap(id,'more')?mut(id,'moreBy'):0),k=m;k>0;k--){const s=place(x,y,z,k===m,5);if(s)bombs.push({x:s[0],y:s[1],z:s[2],r:Math.max(3+.5*bigger(id),hap(id,'grow')?mut(id,'growTo'):0),end:n+500})}break
   case 'melter':{
    const g=bigger(id),l=v[1]+1+g,wide=hap(id,'wide'),flare=hap(id,'flare'),w=(wide?4:3)+g,d=dir,side=hap(id,'side')?(dir+(rand()<.5?1:3))%4:-1;busy[id]=n+3
    explode(id,ex=>{
@@ -405,19 +414,19 @@ function run(job){
   }
   case 'bore':{
    const g=bigger(id),l=v[1]+g+mut(id,'late'),w=3+g,d=dir,wide=hap(id,'wide'),fat=hap(id,'back')?1:0;busy[id]=n+Math.ceil(l*.5)
-   explode(id,ex=>tunnel(x,y,z,wide?w+2:w,wide?w+2:w,l,ex,1,d,wide))
+   explode(id,ex=>tunnel(x,y,z,wide?w+2:w,wide?w+2:w,l,ex,1,d,wide),{steps:true})
    if(hap(id,'twin')){
-    const s=(rand()<.5?1:-1)*.4;explode(id,ex=>tunnel(x,y,z,w,w,Math.round(l*.93),ex,1,d,false,s))
+    const s=(rand()<.5?1:-1)*.4;explode(id,ex=>tunnel(x,y,z,w,w,Math.round(l*.93),ex,1,d,false,s),{steps:true})
     const tx=x+DX[d]*l*.93+DZ[d]*l*.37*Math.sign(s),tz=z+DZ[d]*l*.93+DX[d]*l*.37*Math.sign(s)
-    later.push({at:n+Math.ceil(l*.5),go:()=>Math.hypot(px-x,pz-z)<=5&&explode(id,ex=>way(tx,tz,ex))})
+    later.push({at:n+Math.ceil(l*.5),go:()=>Math.hypot(px-x,pz-z)<=5&&explode(id,ex=>way(tx,tz,ex),{steps:true})})
    }
    const ex0=x+DX[d]*l,ez0=z+DZ[d]*l
    function way(ax,az,ex){
     const steps=Math.max(1,Math.round(Math.hypot(px-ax,pz-az)))
-    for(let k=0;k<=steps;k++){const a=Math.round(ax+(px-ax)*k/steps),c=Math.round(az+(pz-az)*k/steps),b=Math.round(y+(py-y)*k/steps);for(let p=-1;p<w-1+fat;p++)for(let q=-1;q<w-1+fat;q++)for(let r=-1;r<=1;r++){const i=at(a+p,b+q,c+r);if(i>=0)smash(i,ex)}}
+    for(let k=0;k<=steps;k++){const a=Math.round(ax+(px-ax)*k/steps),c=Math.round(az+(pz-az)*k/steps),b=Math.round(y+(py-y)*k/steps);for(let p=-1;p<w-1+fat;p++)for(let q=-1;q<w-1+fat;q++)for(let r=-1;r<=1;r++){const i=at(a+p,b+q,c+r);if(i>=0)smash(i,ex)}step(ex)}
    }
    // The way back digs only where you have stepped to the side.
-   later.push({at:n+Math.ceil(l*.5),go:()=>Math.hypot(px-x,pz-z)<=5&&explode(id,ex=>way(ex0,ez0,ex))});break
+   later.push({at:n+Math.ceil(l*.5),go:()=>Math.hypot(px-x,pz-z)<=5&&explode(id,ex=>way(ex0,ez0,ex),{steps:true})});break
   }
   case 'depth_charge':{
    const g=bigger(id),l=v[1]+g,limit=hitPrice,boom=radius(id,3)-.5*g;let end=null,left=hap(id,'again')?2:1
@@ -460,8 +469,8 @@ function run(job){
      for(let s=1;s<=10;s++){const X=Math.round(cx+a/m*s),Y=Math.round(cy+b/m*s),Z=Math.round(cz+c/m*s),i=at(X,Y,Z);if(i<0)break;if(t[i]){if(t[i]<GEM)hit=[X,Y,Z,i];break}}
     }
     if(!hit)break
-    smash(hit[3],ex);cx=hit[0];cy=hit[1];cz=hit[2]
-   }},hap(id,'soft')?{rating:mut(id,'softTo')}:{})
+    smash(hit[3],ex);step(ex);cx=hit[0];cy=hit[1];cz=hit[2]
+   }},hap(id,'soft')?{steps:true,rating:mut(id,'softTo')}:{steps:true})
   }break
   case 'black_hole':holes.push({x,y,z,left:count(id,v[1])*(hap(id,'twin')?2:1),ex:{rating:hap(id,'whole')?0:Math.max(0,8-gentle(id)),n:0,pile:true}});break
   case 'scatter_mine':{
@@ -490,9 +499,17 @@ function run(job){
   case 'minecart':{
    const need=count(id,v[1])
    for(let carts=hap(id,'twin')?2:1,d=dir;carts>0;carts--){
-    let got=0,f=1
-    explode(id,ex=>{ex.pile=true;for(;f<60&&got<need;f++)for(let l=0;l<2;l++)for(let b=0;b<2;b++){const i=at(x+DX[d]*f+DZ[d]*l,y+b,z+DZ[d]*f+DX[d]*l);if(ordinary(i)&&got<need){got+=survival(ex.rating,tier[t[i]-1],rule);smash(i,ex)}}},rated)
-    if(hap(id,'end'))explode(id,ex=>sphere(x+DX[d]*f,y,z+DZ[d]*f,mut(id,'endBy'),ex))
+    let got=0,X=x,Y=y,Z=z,D=d
+    // The four blocks a step ahead. At a wall it turns to the side with more blocks, and goes one deeper when neither has any.
+    const step=(e,f)=>[0,1].flatMap(l=>[0,1].map(b=>at(X+DX[e]*f+DZ[e]*l,Y+b,Z+DZ[e]*f+DX[e]*l))).filter(i=>i>=0)
+    const rock=e=>{let s=0;for(let f=1;f<W;f++)for(const i of step(e,f))if(ordinary(i))s++;return s}
+    explode(id,ex=>{ex.pile=true;for(let k=0;k<400&&got<need;k++){
+     const face=step(D,1)
+     if(!face.length){const a=(D+1)%4,b=(D+3)%4,m=rock(a),o=rock(b);if(m||o)D=m>=o?a:b;else if(Y>0){Y--;D=(D+2)%4}else break;continue}
+     X+=DX[D];Z+=DZ[D]
+     for(const i of face)if(ordinary(i)&&got<need){got+=survival(ex.rating,tier[t[i]-1],rule);smash(i,ex)}
+    }},rated)
+    if(hap(id,'end'))explode(id,ex=>sphere(X,Y,Z,mut(id,'endBy'),ex))
     if(carts>1)d=(dir+(rand()<.5?1:3))%4
    }
    break
@@ -576,6 +593,10 @@ function run(job){
    }
    if(best>=0){const o=todo[best];todo.splice(best,1);found=true;return o.i}
   }
+  if(vein>=0){
+   const c=veinCode,from=vein;vein=-1
+   if(rand()<rule.follow)for(const s of [1,-1,W,-W,W2,-W2]){const i=from+s;if(i>=0&&i<SIZE&&t[i]===c&&Math.abs(i%W-from%W)<2){found=t[i]!==world[i];return i}}
+  }
   if(rule.aim>0&&rand()<rule.aim){
    let best=-1,high=1
    for(let q=0;q<60;q++){const x=px+Math.floor(rand()*9)-4,y=py+Math.floor(rand()*7)-3,z=pz+Math.floor(rand()*9)-4,i=at(x,y,z);if(i>=0&&t[i]&&t[i]<GEM&&tier[t[i]-1]>high&&open(x,y,z)){high=tier[t[i]-1];best=i}}
@@ -588,7 +609,7 @@ function run(job){
   }
   return -1
  }
- let hitType=-1,hitPrice=0,synth=-1,attunedBy=1
+ let vein=-1,veinCode=0,hitType=-1,hitPrice=0,synth=-1,attunedBy=1
  const upGain=types.reduce((s,x,i)=>s+x.share*Math.max(0,upValue[i]-price[i]),0)
  // A pit refills when 40% is gone, so on average you walk into one that others have already dug into.
  for(let need=Math.round(SIZE*(job.dug||0));need>0;){
@@ -625,7 +646,7 @@ function run(job){
    else if(c===POINT){const go=(a,b,d)=>{const r=2+.5*bigger('pressure_point');explode('pressure_point',ex=>sphere(a,b,d,r,ex),hap('pressure_point','whole')?{rating:0}:{})};go(x,y,z);copies('pressure_point',x,y,z,2,go)}
    else if(c===FLASH){
     const go=(a,b,d)=>{const r=radius('reflex',3);explode('reflex',ex=>sphere(a,b,d,r,ex))};go(x,y,z);copies('reflex',x,y,z,3,go)
-    if(hap('reflex','renew')&&react()){const s=near(x,y,z,4);if(s)put(s[3],FLASH,'now')}
+    if(hap('reflex','renew')&&react()){const s=wall(x,y,z);if(s)put(s[3],FLASH,'now')}
    }
    else if(c===EGG||c===EGG2||c===EGG3){
     if(c!==EGG)bare='geode'
@@ -633,7 +654,7 @@ function run(job){
     go(x,y,z);bare=null;if(c!==EGG2&&pCas&&roll('cas:geode',pCas))for(let k=hap('cascade','twice')?4:2;k>0;k--){const s=near(x,y,z,8);if(s)put(s[3],EGG2,'geode',1000)}
    }
   }else{
-   const k=c-1,now=days?days[turn[k]=(turn[k]+1)%DRAWS]:today,p=now.row[k];hitType=k;hitPrice=p;synth=-1;handTier[tier[k]]++
+   const k=c-1,now=days?days[turn[k]=(turn[k]+1)%DRAWS]:today,p=now.row[k];hitType=k;hitPrice=p;if(tier[k]>1&&!found){vein=i;veinCode=c}synth=-1;handTier[tier[k]]++
    if(!found)S.drift+=p-plain
    S.xp++;charge++;S.bar++;barHits++
    const won=new Set(),mult=1+job.base+(surge>0?val('surge',3)-1:0),high=new Set()
@@ -658,9 +679,9 @@ function run(job){
     else for(let q=0;q<m;q++){pot+=p;potN++;if(rand()<spill){pot=0;potN=0}else if(potN>=cash.n){S.gems+=pot*(1+potBonus*Math.min(potN,100)+potDeep*Math.max(0,potN-100))*(hap('high_roller','twice')?2:1);pot=0;potN=0}}
    }
    if(free&&won.has('reforge')&&now.up[k]){
-    free=false;const m=1+twice('reforge'),up=now.up[k]
-    S.gems+=m*up;S.kept+=m
-    if(hap('reforge','step'))S.gems+=(next(up)||up)-up
+    // Numeration can add steps up the ladder, Climbing adds one more. At the top it stays where it is.
+    free=false;const m=1+twice('reforge'),climb=(v,s)=>{for(;s>0;s--)v=next(v)||v;return v},steps=count('reforge',1)
+    S.gems+=climb(now.up[k],steps-1+(hap('reforge','step')?1:0))+(m-1)*climb(now.up[k],steps-1);S.kept+=m
     // A random stack of the backpack: about an average block of this mine.
     if(hap('reforge','pack'))S.gems+=upGain
    }

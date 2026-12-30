@@ -34,7 +34,7 @@ const followDraw={
  next:()=>next(true),library:()=>followLevels(),profile:()=>keepPlace($('profile'),profile),
  market:()=>{const at=placeOfFocus($('market'));historyView();marketView();if(at)$('market').querySelector(at)?.focus({preventScroll:true})},
  wiki:()=>{if(wikiMap.get(wikiKey)?.kind==='enchants'&&wikiLevel==null)keepPlace($('wikiEntry'),wikiEntry)},tutorial:()=>keepPlace($('tutorial'),tutorial),
- builder:()=>keepPlace($('builder'),()=>render(true)),mutations:()=>keepPlace($('mutations'),()=>mutations(true)),sim:()=>explore(true)
+ builder:()=>keepPlace($('builder'),()=>render(true)),mutations:()=>keepPlace($('mutations'),()=>mutations(true)),sim:()=>explore()
 }
 // The page of enchants: only the boxes and texts that changed, because you may be typing in one of them.
 function followLevels(){
@@ -59,6 +59,8 @@ function followShards(now=Date.now()){
 function followGame(now=Date.now()){
  const box=$(current);if(!followFrom[current]||follow.page!==current)return
  if(current==='builder')followShards(now)
+ // The builds you are looking at never change by themselves. A line above them says what is new.
+ if(current==='sim'&&keepsBuilds()){if(!livePressed)buildNews();return}
  const key=followKey();if(key===follow.key){follow.wait='';return}
  if(heavyPages.includes(current)){
   // Several levels bought in a row are worked out once, and the game always comes before the simulation.

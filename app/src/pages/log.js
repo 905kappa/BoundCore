@@ -161,8 +161,9 @@ function runSteps(run,{sales=[],xps=[],now}){
 // One session per hour. Time away from mining is taken off.
 const sessionHours=(s,k)=>Math.max(1,(k==='xp'?s.xp.minutes:s.minutes)-(s.rest||0))/60
 const usable=(s,k)=>!!s[k]&&!(k==='gems'&&s.noGems)
-// What BoundCore expected per hour. `fair` counts the pet and banker bonus you sold with, as your real gems hold it too.
-const wanted=(s,k,fair=true)=>s.want?.[k]*(fair&&k==='gems'?s.lift?.by||1:1)
+// What BoundCore expected per hour. `fair` counts the pet and banker bonus you sold with, as your real gems hold it too. `petLift` is a pet that gave more shards or XP all session long, {k,by,name}, from the mod.
+const liftFor=(s,k)=>k==='gems'?s.lift?.by||1:k===s.petLift?.k?s.petLift.by:1
+const wanted=(s,k,fair=true)=>s.want?.[k]*(fair?liftFor(s,k):1)
 // All sessions of one kind together: what you earn per hour, that against the expected number, and how sure it is.
 // Next Move asks without `fair`: its own gems leave the bonus out, so the factor has to bring it in.
 function pooled(list,k,fair=true){
@@ -194,8 +195,8 @@ function handMined(s){
 }
 // A find is 250 to 750 shards, raised by Archaeologist, mutations and the pickaxe. `want.shards` holds all of that times the chance BoundCore starts with (`shardRate` in sim.js), so what is left is the real chance.
 // `count` gives the finds seen as popups, for sessions without a usable shard gain.
-function findRate(list,chance=.025,count=()=>null){
- const used=list.filter(s=>(s.shards||count(s))&&(s.live?.hand>0||s.blocks||saleBlocks(s))&&!s.lv.Mineralize).map(s=>({s,h:handMined(s)})).filter(o=>o.h&&o.s.want.shards>0).map(({s,h})=>{const per=s.want.shards/s.want.hits/chance;if(!s.shards)return {n:h.n,off:h.off,sales:h.sales,finds:count(s),step:0};return {n:h.n,off:h.off,sales:h.sales,finds:s.shards.gain/per,step:(s.shards.step||0)/per}})
+function findRate(list,chance=.027,count=()=>null){
+ const used=list.filter(s=>(s.shards||count(s))&&(s.live?.hand>0||s.blocks||saleBlocks(s))&&!s.lv.Mineralize).map(s=>({s,h:handMined(s)})).filter(o=>o.h&&o.s.want.shards>0).map(({s,h})=>{const per=wanted(s,'shards')/s.want.hits/chance;if(!s.shards)return {n:h.n,off:h.off,sales:h.sales,finds:count(s),step:0};return {n:h.n,off:h.off,sales:h.sales,finds:s.shards.gain/per,step:(s.shards.step||0)/per}})
  const sum=f=>used.reduce((t,o)=>t+f(o),0),blocks=sum(o=>o.n);if(!blocks)return {n:0,ok:false}
  // A roll from 250 to 750 spreads finds by 29%, which adds 1/12 to the luck of how many there were.
  const finds=sum(o=>o.finds),p=finds/blocks,luck=o=>1.083*Math.max(1,o.n*p)+o.step**2/6+(o.off*o.n*p)**2
@@ -204,7 +205,7 @@ function findRate(list,chance=.025,count=()=>null){
 }
 // Does one build really earn more than another? Only once both have enough sessions and the gap is bigger than their spread.
 function rates(list,k,fair=false){
- const r=list.filter(s=>usable(s,k)).map(s=>s[k].gain/(fair&&k==='gems'?s.lift?.by||1:1)/sessionHours(s,k)),n=r.length,mean=r.reduce((a,b)=>a+b,0)/n
+ const r=list.filter(s=>usable(s,k)).map(s=>s[k].gain/(fair?liftFor(s,k):1)/sessionHours(s,k)),n=r.length,mean=r.reduce((a,b)=>a+b,0)/n
  return {n,mean,error:n>1?Math.sqrt(r.reduce((t,v)=>t+(v-mean)**2,0)/(n-1)/n):Infinity}
 }
 const clearlyMore=(a,b)=>a.n>=logRules.sessions&&b.n>=logRules.sessions&&a.mean-b.mean>2.5*Math.hypot(a.error,b.error)
@@ -407,7 +408,7 @@ const minesOf=s=>s.pickMine?s.pickMine.split(','):s.mines
 // The trail only counts for the mines it found. One you picked yourself is mined from start to finish.
 const trailNow=s=>s.trail&&(!s.pickMine||s.pickMine===s.mines.join())?s.trail:null
 const trailKey=s=>trailNow(s)?trailNow(s).filter(o=>o.mine).map(o=>o.mine+o.rank+(o.to?Math.round((o.to-o.from)/1e3):'x'+Math.round(o.xp))).join():''
-const wantKey=s=>nextCode+'|6|'+(state.storeRank||'')+'|'+wantTurbo(s)+'|'+minesOf(s)+'|'+trailKey(s)
+const wantKey=s=>nextCode+'|10|'+(state.storeRank||'')+'|'+wantTurbo(s)+'|'+minesOf(s)+'|'+trailKey(s)
 const shareIn=(id,rank)=>id.length===1?Math.max(0,1-WIKI.rules.xp.belowRank*Math.max(0,rank.charCodeAt(0)-id.charCodeAt(0))):1
 function wantJobs(s){
  const names=Object.keys(s.lv),ids=names.map(idOf).sort(),turbo=turboSteps[wantTurbo(s)]
@@ -460,7 +461,7 @@ const minutesText=m=>{const h=Math.floor(Math.round(m)/60),r=Math.round(m)%60;re
 const logKinds=[['gems','gems','gems'],['shards','shards','shards'],['xp','rank XP','xp']]
 const logGain=s=>listText(logKinds.filter(([k])=>usable(s,k)).map(([k,name])=>'<b>+'+logAmount(s[k].gain)+'</b> '+name))
 const logBuild=s=>'<span class="icons">'+Object.keys(s.lv).map(n=>'<button class="link" data-info="'+idOf(n)+'" data-lv="'+s.lv[n]+'" aria-label="'+n+'">'+icon(n)+'</button>').join('')+'</span>'
-const mineChoices=s=>[...(s.mines.length>1?[s.mines.join()]:[]),...new Set([...s.mines,...WIKI.mines.filter(m=>m.letter&&m.letter<=s.ranks.at(-1)||m.schedule&&m.prestige<=s.prestige||m.id==='millennium_mine'&&m.prestige<=s.prestige).map(mineId)])]
+const mineChoices=s=>[...(s.mines.length>1?[s.mines.join()]:[]),...new Set([...s.mines,...WIKI.mines.filter(m=>m.letter&&m.letter<=s.ranks.at(-1)||m.schedule&&m.prestige<=s.prestige||m.id==='millennium_mine').map(mineId)])]
 const whyOdd=list=>list.some(o=>o.way==='high')?'A booster, fruit, a Rogue Banker, or blocks from before the session can do that.':list.some(o=>o.way==='low')?'That fits if you weren’t mining most of the time, bought something, or still had blocks to sell.':'Only count it if you are sure.'
 // What to ask about a session. Missing gems need no second reason when you forgot to sell.
 function askAbout(s){
@@ -521,7 +522,7 @@ function realCard(){
   const o=p[k],tone={gems:'#e8c261',shards:'#8ea2ff',xp:'var(--xp)'}[k];if(!o.n)return '<div class="card real" style="--tone:'+tone+'"><h3>'+glyph(art)+'Your '+name+' per hour</h3><strong class="none">–</strong><p>'+(k==='xp'?'A session with /xpinfo at the start and the finish measures it.':'Nothing measured yet.')+'</p></div>'
   const need=[o.n<logRules.sessions?o.n+' of '+logRules.sessions+' sessions':'',o.hours<logRules.hours?minutesText(o.hours*60)+' of '+logRules.hours*60+' min':''].filter(Boolean).join(', ')
   return '<div class="card real" style="--tone:'+tone+'"><h3>'+glyph(art)+'Your '+name+' per hour</h3><strong>'+logAmount(o.rate)+'</strong>'
-  +(k==='shards'?'<p>The wiki doesn’t say how often blocks hold shards, so BoundCore starts from 1 in 40, as recorded sessions showed, until your log can tell.</p>':'<p>BoundCore expected '+logAmount(o.want)+' '+(k==='gems'&&lifted?'with your pet and banker bonus, ':'')+'for mining without a pause. You reach <b>'+Math.round(100*o.factor)+'%</b> of that.</p>')
+  +(k==='shards'?'<p>The wiki doesn’t say how often blocks hold shards, so BoundCore starts from 1 in 37, as recorded sessions showed, until your log can tell.</p>':'<p>BoundCore expected '+logAmount(o.want)+' '+(k==='gems'&&lifted?'with your pet and banker bonus, ':'')+'for mining without a pause. You reach <b>'+Math.round(100*o.factor)+'%</b> of that.</p>')
   +'<p class="'+(o.ok?'gain':'dim')+'">'+(o.ok?'Used in Next Move':need?'Needs more: '+need:'Your sessions still differ too much to rely on. More of them will settle it.')+'</p></div>'
  }
  return '<h2 class="gap">What you really earn</h2><div class="reals">'+logKinds.map(tile).join('')+'</div>'+(any&&list.length<any?'<p class="hint">Working out what BoundCore expected…</p>':'')

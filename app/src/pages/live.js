@@ -336,7 +336,7 @@ function takePet(e){
  }else{
   const up=ownPet(r.out.id)!==r.out.level
   if(up)state.pets={...state.pets,[r.out.id]:r.out.level}
-  state.petOut={id:r.out.id,time:e.t,by:'mod'};persist()
+  state.petOut={id:r.out.id,time:up&&p?.id===r.out.id?state.petOut.time:e.t,by:'mod'};persist()
   if(liveReady)say(up?name+' is level '+r.out.level+' now.':name+' is out now.')
  }
  if(liveReady)redrawPet()
@@ -398,6 +398,7 @@ function keepLive(r){
  Object.assign(o,exact,{unsold:null,slip:0,rest:Math.max(0,Math.min(o.minutes-1,+(o.minutes-r.active/6e4).toFixed(2)))})
  fairXp(o,r)
  o.live={hand,along,others:r.others,back:r.back,alone:r.alone,blocks:Object.fromEntries([...new Set([...Object.keys(r.hand),...Object.keys(r.along)])].map(b=>[b,[r.hand[b]||0,r.along[b]||0]])),groups:r.groups,took:r.took,turbo:r.turbo}
+ const pet=petNow(),gives=pet&&pet.time<=o.from&&{'Shard Find Amount':'shards','Double Mining XP Chance':'xp'}[petById(pet.id).ability];if(gives)o.petLift={k:gives,by:1+petById(pet.id).values[pet.level-1]/100,name:petById(pet.id).name}
  const missing=xpGap(o);if(missing)o.notes.push(missing)
  if(gap&&o.gems){o.noGems=true;o.notes.push('Gems are left out, because '+gap)}
  const rows=Object.entries(trueProcs(r)).filter(o=>o[1]).sort((a,b)=>b[1]-a[1]);if(rows.length)o.panel={time:r.end,rows,minutes:null,missed:0,where:'in',live:true}

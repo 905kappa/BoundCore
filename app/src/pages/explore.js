@@ -26,7 +26,7 @@ const glyphs={
 const glyph=id=>'<svg viewBox="0 0 9 7" shape-rendering="crispEdges" aria-hidden="true">'+glyphs[id].map((r,y)=>[...r].map((c,x)=>c==='x'?'<rect x="'+x+'" y="'+y+'" width="1" height="1"/>':'').join('')).join('')+'</svg>'
 // Odds or effects the wiki does not publish, or that pay nothing the goals count. Only used when you ask for them.
 const neverSuggested=['lucky_break','materialist','revitalize']
-const view={goal:'gems',cap:null,easy:false,must:[],avoid:[],pick:0,compare:false,max:false,result:null,run:0}
+const view={goal:'gems',cap:null,easy:false,must:[],avoid:[],pick:0,compare:false,max:false,result:null,base:null,busy:false,run:0}
 const big=n=>Math.abs(n)>=100?fmt(Math.round(n)):fmt(+n.toFixed(1))
 // What is on the page: your levels, or the same builds with every enchant at the top level.
 const topLevel=WIKI.rules.price.max
@@ -65,23 +65,44 @@ function buildTitle(set,b,goal,best,taken){
  return order.slice(0,3).join(' + ')
 }
 const sameBuild=(ids,names)=>ids.length===names.length&&ids.every(id=>names.includes(nameOf(id)))
-// `live`: your levels or prices changed in the game. The builds you are looking at stay until the new ones are ready.
-async function explore(live=false){
- drew('sim');if(live&&!view.result)live=false
- if(!live)goalTabs();if(!live||!$('filters').contains(document.activeElement))filterBar()
+// ── Builds stay until you ask for new ones ── A player couldn't look at them in peace: with the mod, every new level or price started the search over.
+const keepsBuilds=()=>view.busy||!!view.result?.builds.length
+const setupParts=[['your levels',s=>s.lv],['your mutations',s=>s.mut],['your pickaxe',s=>[s.cap,s.cobalt,s.clock,s.bar]],['your mine',s=>s.letter],['which enchants you can use',s=>[s.must,s.pool]],['your store rank',s=>s.sell],['block prices',s=>[s.market,s.mine]]]
+// What is different now from when the builds on the page were made. The mine brings its own prices.
+function sinceBuilds(){
+ const was=view.base,now=searchSetup(),out=setupParts.filter(([,of])=>JSON.stringify(of(was))!==JSON.stringify(of(now))).map(([name])=>name)
+ return out.includes('your mine')?out.filter(n=>n!=='block prices'):out
+}
+// The line is always there with builds, so it never pushes them down when something changes.
+function buildNews(){
+ const box=$('buildNews'),on=!!view.result?.builds.length&&!view.busy;box.hidden=!on;if(!on)return
+ const parts=sinceBuilds(),text=parts.length?'<b>Changed since these builds:</b> '+listText(parts)+'.':'These builds are up to date.',html='<p>'+text+'</p><button data-refresh'+(parts.length?'':' disabled')+'>Refresh builds</button>'
+ if(box.shows===html)return
+ box.shows=html;box.className=parts.length?'moved':'';box.innerHTML=html
+}
+// What you change yourself by putting a build on your pickaxe is no news.
+function quietly(change){const calm=!!view.result&&!sinceBuilds().length;change();if(calm)view.base=searchSetup()}
+// Opening the page again. Your builds are still there; only what is on your pickaxe may be different.
+function openExplorer(){
+ if(!keepsBuilds())return explore()
+ goalTabs();filterBar();buildNews()
+ if(view.result&&$('detail'))view.compare?compareBuilds():showDetail()
+}
+async function explore(){
+ drew('sim');goalTabs();filterBar()
  const run=++view.run,set=searchSetup(),g=goalOf(view.goal),current=state.build.map(idOf).sort(),fits=planner.weigh(current,set)<=set.cap&&current.length
- const box=$('results')
+ const box=$('results');view.result=null;view.busy=false;buildNews()
  if(!set.pool.length&&!set.must.length){box.innerHTML='<div class="card empty"><h2>Nothing to build with yet</h2><p>None of your enchants pass these filters. Enter some levels, or turn off “Only levels I entered”.</p><button class="primary" data-page="library">Enter my levels</button></div>';return}
  if(set.must.length>8||planner.weigh(set.must,set)>set.cap){box.innerHTML='<div class="card empty"><h2>Those must-haves don’t fit</h2><p>They weigh '+planner.weigh(set.must,set)+' and use '+set.must.length+' sockets. Your limit is '+set.cap+' weight and 8 sockets.</p></div>';return}
- const seen=live&&view.result.builds[view.pick]?.ids.join();if(!live)view.result=null
- const wait=live?0:setTimeout(()=>{if(run===view.run)box.innerHTML='<div class="card working" style="--tone:'+g.color+'"><h2>Simulating builds for '+g.name.toLowerCase()+'</h2><p id="progress">Trying enchant combinations…</p><div class="meter"><i id="progressBar" style="width:4%"></i></div></div>'},120)
+ view.busy=true
+ const wait=setTimeout(()=>{if(run===view.run)box.innerHTML='<div class="card working" style="--tone:'+g.color+'"><h2>Simulating builds for '+g.name.toLowerCase()+'</h2><p id="progress">Trying enchant combinations…</p><div class="meter"><i id="progressBar" style="width:4%"></i></div></div>'},120)
  try{
   const r=await ask('search','search',{set,goal:view.goal,current:fits?current:[]},s=>{if(run!==view.run||!$('progress'))return;$('progress').textContent='Playing build '+s.done+' in the simulated mine…';$('progressBar').style.width=Math.min(100,100*s.done/s.all)+'%'})
   clearTimeout(wait);if(run!==view.run)return
-  view.result={...r,set,goal:view.goal};view.pick=live?Math.max(0,r.builds.findIndex(b=>b.ids.join()===seen)):0
+  view.busy=false;view.base=set;view.result={...r,set,goal:view.goal};view.pick=0
   const taken=new Set;r.builds.forEach(b=>b.title=buildTitle(set,b,view.goal,r.best,taken))
-  live?keepPlace(box,showResults):showResults()
- }catch(e){clearTimeout(wait);if(run!==view.run||live)return;box.innerHTML='<div class="card empty"><h2>The simulation stopped</h2><p>'+esc(e.message.split('\n')[0])+'</p><button data-again>Try again</button></div>'}
+  showResults();buildNews()
+ }catch(e){clearTimeout(wait);if(run!==view.run)return;view.busy=false;box.innerHTML='<div class="card empty"><h2>The simulation stopped</h2><p>'+esc(e.message.split('\n')[0])+'</p><button data-again>Try again</button></div>'}
 }
 function levelBar(){
  const m=view.max&&view.result.max,g=goalOf(view.goal);let text='What these builds give you today, with your own levels.'
@@ -217,9 +238,9 @@ async function showDetail(){
 async function compareBuilds(){
  const r=shown(),g=goalOf(view.goal),run=++detailRun,ids=state.build.map(idOf).sort()
  let own=null;$('detail').innerHTML='<div class="card"><p class="quietNote">Simulating your pickaxe for the comparison…</p></div>'
- if(ids.length)own=(await ask('detail','stats',{set:setup({cap:+state.cap,...(r.now&&{level:topLevel})}),ids})).v
+ if(ids.length)own=(await ask('detail','stats',{set:{...r.set,cap:+state.cap,clock:clockOf(+state.cap)},ids})).v
  if(run!==detailRun||shown()!==r)return
- const cols=[...(own?[{title:'Your pickaxe',ids,v:own,s:planner.score(own,g.id,r.best),cost:planner.weigh(ids,setup()),own:true}]:[]),...r.builds.filter((b,i)=>b.extra||i<(r.extra?3:4))]
+ const cols=[...(own?[{title:'Your pickaxe',ids,v:own,s:planner.score(own,g.id,r.best),cost:planner.weigh(ids,r.set),own:true}]:[]),...r.builds.filter((b,i)=>b.extra||i<(r.extra?3:4))]
  const order=[g,...goals.filter(o=>o.id!==g.id&&o.id!=='balanced')],top=o=>Math.max(...cols.map(c=>o.id==='balanced'?c.s:c.v[o.id]))
  $('detail').innerHTML='<div class="card"><h2>Side by side</h2><p class="hint">'+(r.now?'Every enchant at level '+topLevel+'. ':'')+'Same mine, same prices, same number of hits. The best value in each row is highlighted.</p><div class="scroll"><table class="versus"><thead><tr><th></th>'+cols.map((c,i)=>'<th scope="col">'+(c.own?'<span class="own">'+(r.now?'Yours':'Now')+'</span>':'<span class="place">'+(c.extra?'★':i+(own?0:1))+'</span>')+c.title+'</th>').join('')+'</tr></thead><tbody>'
  +order.map((o,i)=>'<tr'+(i?'':' class="main"')+'><th scope="row" data-tip="'+esc(o.about)+'" data-tiphead="'+o.name+'">'+o.name+'<small>'+o.label+'</small></th>'+cols.map(c=>{const v=o.id==='balanced'?c.s:c.v[o.id];return '<td class="'+(v>=top(o)-1e-9&&v>0?'top':'')+'">'+amount(v,o)+'</td>'}).join('')+'</tr>').join('')
@@ -242,6 +263,7 @@ function initExplorer(){
   else if(el.dataset.choose&&el.value)view[el.dataset.choose].push(el.value)
   explore()
  }
+ $('buildNews').onclick=e=>{if(e.target.closest('[data-refresh]'))explore()}
  $('results').onclick=e=>{
   const b=e.target.closest('button');if(!b)return
   if(b.dataset.max!=null){
@@ -254,9 +276,9 @@ function initExplorer(){
   else if(b.dataset.again!=null)explore()
   else if(b.id==='apply'){
    const before=state.build.slice(),capBefore=state.cap,pins=state.pins.slice()
-   state.build=view.result.builds[view.pick].ids.map(nameOf);rememberGoal(view.result.builds[view.pick].ids,view.goal);state.cap=view.result.set.cap;view.cap=null;state.pins=state.pins.filter(n=>state.build.includes(n))
-   persist();sync();setupBar();filterBar();showDetail();drew('sim')
-   say('Build is on your pickaxe.',()=>{state.build=before;state.cap=capBefore;state.pins=pins;persist();sync();setupBar();if(!$('sim').hidden){filterBar();showDetail();drew('sim')}else render()})
+   quietly(()=>{state.build=view.result.builds[view.pick].ids.map(nameOf);rememberGoal(view.result.builds[view.pick].ids,view.goal);state.cap=view.result.set.cap;view.cap=null;state.pins=state.pins.filter(n=>state.build.includes(n))})
+   persist();sync();setupBar();filterBar();showDetail();buildNews()
+   say('Build is on your pickaxe.',()=>{quietly(()=>{state.build=before;state.cap=capBefore;state.pins=pins});persist();sync();setupBar();if(!$('sim').hidden){filterBar();showDetail();buildNews()}else render()})
   }
  }
 }

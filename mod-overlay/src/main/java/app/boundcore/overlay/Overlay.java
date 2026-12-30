@@ -90,7 +90,7 @@ public final class Overlay {
     /** Runs once for every frame, so nothing in here may take time. */
     private static void hud(GuiGraphicsExtractor g) {
         Minecraft client = Minecraft.getInstance();
-        if (!settings.show || !recorder.playing() || client.gui.screen() instanceof MoveScreen || client.gui.hud.getDebugOverlay().showDebugScreen()) return;
+        if (!settings.show || !recorder.playing() || client.gui.screen() instanceof MoveScreen || client.debugEntries.isOverlayVisible()) return;
         guarded(() -> {
             long now = System.currentTimeMillis();
             refresh(client, now);

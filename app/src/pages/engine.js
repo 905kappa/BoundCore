@@ -97,13 +97,13 @@ const labour={
   return {rows,extra,best:r.best,tested:r.tested,simulated:r.simulated}
  },
  detail:(P,{set,ids,goal,best,pet})=>({margin:P.margins(set,ids,goal,best),luck:P.luck(set,ids),...P.boosted(set,ids,pet),
-  without:Object.fromEntries(ids.map(id=>[id,P.report(set,ids.filter(o=>o!==id),60000)])),all:P.report(set,ids,60000)}),
+  without:Object.fromEntries(ids.map(id=>[id,P.report(set,ids.filter(o=>o!==id))])),all:P.report(set,ids)}),
  pets:(P,{set,ids,pet})=>P.boosted(set,ids,pet),
  stats:(P,{set,ids})=>({v:P.report(set,ids),luck:P.luck(set,ids,24)}),
  // kept: blocks that reach your bag per hand-mined one. broken and left: blocks your enchants break per hand-mined one, and how many of those don't crumble.
  // rest: what your enchants add to the XP of a hand-mined one apart from the 27% a surviving block gives more than a crumbled one. Scholar's extra is in it.
  income:(P,{jobs})=>jobs.map(j=>{
-  const v=P.play(j.set,j.ids,45000),broken=v.blocksHit/1000
+  const v=P.report(j.set,j.ids),broken=v.blocksHit/1000
   // Procs per hand-mined block. Top Up does nothing while Turbo runs.
   const run=simulator.run(P.job(j.set,j.ids,{hits:30000,seed:41})),r=P.rates(v,j.set,j.gear,j.turbo,j.share),left=run.S.bn.reduce((t,n,j)=>t+n*simulator.survival(j>>2,j&3),0)/run.hits,procs=Object.fromEntries(Object.entries(run.byProc).map(([id,n])=>[id,n/run.hits*(id==='top_up'?r.charging:1)]))
   return {...r,procs,broken,kept:v.keptHit/1000,left,rest:Math.max(0,simulator.settle(run.S)[2]/run.hits-1-.27*left)}
@@ -114,7 +114,7 @@ const labour={
  raise:(P,q,say)=>P.raise(q,(text,part)=>say({text,part})),
  mutate:(P,q,say)=>P.mutate(q,(text,part)=>say({text,part})),
  compare:(P,q)=>P.compare(q),
- parts:(P,{set,ids})=>({all:P.report(set,ids,60000),without:Object.fromEntries(ids.map(id=>[id,P.report(set,ids.filter(o=>o!==id),60000)]))})
+ parts:(P,{set,ids})=>({all:P.report(set,ids),without:Object.fromEntries(ids.map(id=>[id,P.report(set,ids.filter(o=>o!==id))]))})
 }
 const crew={}
 function startWorker(){
@@ -182,6 +182,8 @@ function petsFor(goal,v,d){
 
 // What the simulation assumes where the wiki leaves a gap. Shown in each wiki entry.
 const scoringNotes={
+ Arc:'With the Scavenging mutation of Fortune, every jump counts as its own explosion, as the wiki says. This has not been checked in the game yet.',
+ Bore:'With the Scavenging mutation of Fortune, every step of the drill counts as its own explosion, out and back, as the wiki says. This has not been checked in the game yet.',
  Alchemy:'Simulated block by block. Gem Blocks pay the average price of their tier. Hitting one uses a swing but starts no enchants.',
  Metamorphosis:'Upgraded blocks stay in the wall. The simulated player digs out the ones that became Rare or better.',
  'Mother Lode':'The simulated player mines the whole vein by hand, unless one of your explosions gets there first.',
@@ -207,8 +209,8 @@ const scoringNotes={
  Collector:'Sets fill up from the blocks you happen to hit. Aiming for missing types is faster. The rarest block sets the pace, and its share is worked out from the published averages, give or take a third.',
  Reforge:'Uses your saved prices from the last hour, otherwise every price the block can have.',
  Refine:'Blocks without a current price can cost anything in their range, so cheap types often tie for cheapest or swap places. The simulation plays all of those cases.',
- Tuner:'Counts for rank XP per hour, with 17.7 blocks per second during Turbo, as measured in recorded sessions. The wiki doesn’t publish that speed. Its mutations are not scored.',
- Mineralize:'The wiki doesn’t say how often blocks hold shards. The simulation uses 1 in 40, as measured in recorded sessions, and counts the shards you give up. Its mutations are not scored.',
+ Tuner:'Counts for rank XP per hour, with 17.4 blocks per second during Turbo, as measured in recorded sessions. The wiki doesn’t publish that speed. Its mutations are not scored.',
+ Mineralize:'The wiki doesn’t say how often blocks hold shards. The simulation uses 1 in 37, as measured in recorded sessions, and counts the shards you give up. Its mutations are not scored.',
  Materialist:'Not scored, because its copies cannot be sold.',
  Revitalize:'Not scored. It only heals.'
 }
